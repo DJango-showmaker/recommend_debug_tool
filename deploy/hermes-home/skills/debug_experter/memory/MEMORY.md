@@ -1,0 +1,22 @@
+- [逛频道沉浸式](guang-pindao-immersive-bizid.md) — bizId=10000010, BPC=BPC-20230810-0001
+- [bizId-BPC 映射表](../references/bizid_bpc_mapping.md) — 手工维护的 bizId→BPC 对应关系
+- [BPC-CCT 配置知识](bpc-cct-config-knowledge.md) — activityId→CCT→bizId 架构关系
+- [BPC-CCT 配置参考文档](../references/bpc_cct_config_reference.md) — 字段说明、统计（定期更新）
+- [BPC-CCT 可复用脚本](../scripts/bpc_cct/) — generate_config / process_traffic / export_csv
+- [TODO: BPC流量查询接口](todo-bpc-traffic-api.md) — 后续接入按BPC查流量接口
+- [casLog 标准展示格式](../references/cas_log_format.md) — request_time pre_state pin activity_id request_id trace_id business_line
+- [casLog API 参考](../references/api_reference.md) — 完整查询参数（含 request_time 时间范围）
+- [截图排查流程](../references/screenshot_debug_flow.md) — 从手机截图提取时间→casLog查询
+- [截图样本库维护规则](screenshot-sample-library.md) — 每次确认截图场景后更新样本表
+- [截图场景匹配规则](screenshot-scene-matching-rule.md) — 自动匹配样本库，直接给结论不等确认
+- [Skills索引](../references/skills_index.md) — 5个排查skill的完整说明（debugger + 4子skill）
+- [search-rec-debugger agent](../.claude/agents/search-rec-debugger.md) — 独立 agent，可 @-mention 调用
+- [公域SKU特征](../references/sku_feature_reference.md) — 230个SKU特征，通过 /item 接口查询
+- [SKU特征查询规则](sku-feature-lookup-rule.md) — 先 grep CSV 再调 API，不凭记忆猜 field_id
+- [SKU查询用/item接口](sku-query-use-item-api.md) — /sku 接口不可用，统一用 /item
+- [Item特征](../references/item_feature_reference.md) — 2917个特征（视频901+直播563+...），通过 /item 接口查询
+- [Joyspace Skill](../joyspace/SKILL.md) — ✅ 鉴权已通，读文档/列目录/创建页面
+- [Badcase产出目录](badcase-joyspace-output.md) — 排查结论写入 `YPaXgiDbgrnfmZebUIka`
+- [recall-basic-engine](../references/recall_basic_engine.md) — 召回服务代码库：66个Processor、DAG图、DUCC配置
+- [DUCC 配置拉取工具](../scripts/ducc_config_loader.py) — 拉取 pre/mainpage_prod/video_prod/... 配置
+- [召回配置排查流程](recall-config-debug-flow.md) — recallLog异常→DUCC配置定位链路

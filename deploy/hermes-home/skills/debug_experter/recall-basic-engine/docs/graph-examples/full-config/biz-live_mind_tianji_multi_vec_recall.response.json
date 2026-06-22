@@ -1,0 +1,350 @@
+{
+  "name": "biz-live_mind_tianji_multi_vec_recall",
+  "version": "1.0.0",
+  "description": "Homepage Mind 多向量并发检索 DAG - 512维向量拆分为4路128维并发召回",
+  "processors": [
+    {
+      "id": "request",
+      "opClassName": "request",
+      "option": {},
+      "depends": [],
+      "emits": []
+    },
+    {
+      "id": "requestProcessor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RequestAnalysisProcessor",
+      "option": {
+        "recallAbTestParamName": "recallExpParam",
+        "multiFilterParamKeys": {
+          "content": ["commonFilter"]
+        }
+      },
+      "depends": [
+        {
+          "name": "request",
+          "to": "request"
+        }
+      ],
+      "emits": [
+        {
+          "to": "process_ctx"
+        }
+      ]
+    },
+    {
+      "id": "expoFilter",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonExposureJimDBFetchProcessor",
+      "option": {
+        "exposureJimDbSource": "jimdb_exposure",
+        "exposureKeyPattern": "mind_expo_{pin}",
+        "exposureExpireSeconds": 86400
+      },
+      "depends": [
+        {
+          "name": "process_ctx",
+          "to": "requestProcessor"
+        }
+      ],
+      "emits": [
+        {
+          "to": "process_ctx"
+        }
+      ]
+    },
+    {
+      "id": "userEmbFetch",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.UserEmbFetchProcessor",
+      "option": {
+        "modelKey": "mind_embedding_model",
+        "deploymentEnv": "prod",
+        "modelNameDataSource": "mind_model_jimdb",
+        "jsfDataSource": "mind_model_predict_jsf",
+        "embeddingDim": "128"
+      },
+      "depends": [
+        {
+          "name": "process_ctx",
+          "to": "expoFilter"
+        }
+      ],
+      "emits": [
+        {
+          "to": "process_ctx"
+        }
+      ]
+    },
+    {
+      "id": "tianji_recall_vec_1",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.rag.TianjiEmbRecallProcessor",
+      "option": {
+        "dataSource": "tianji_recall_ds",
+        "type": "mind_vec_1",
+        "assemblyQuery": "SELECT item_id, score, mind_feature FROM mind_recall_table WHERE mind_vec_1 = '{queryVec}' AND match_vec('{queryVec}', mind_vec_1) > 0.7 ORDER BY score DESC LIMIT {topN}",
+        "queryVecParamName": "mind_vec_1",
+        "topN": "500",
+        "topNParamName": null,
+        "embeddingDim": "128",
+        "parallelism": "1",
+        "needNormVec": "true",
+        "mergeMode": "global",
+        "timeout": "1000",
+        "sqlTimeout": "800",
+        "kvPairs": {
+          "timeout": "800"
+        },
+        "reqFilters": [
+          {
+            "field": "item_status",
+            "operation": "eq",
+            "value": "content_filter_status"
+          }
+        ],
+        "defaultFilters": [
+          {
+            "field": "content_type",
+            "operation": "eq",
+            "value": "mind"
+          }
+        ],
+        "pk_field": "item_id"
+      },
+      "depends": [
+        {
+          "name": "process_ctx",
+          "to": "userEmbFetch"
+        }
+      ],
+      "emits": [
+        {
+          "to": "recall_vec_1"
+        }
+      ]
+    },
+    {
+      "id": "tianji_recall_vec_2",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.rag.TianjiEmbRecallProcessor",
+      "option": {
+        "dataSource": "tianji_recall_ds",
+        "type": "mind_vec_2",
+        "assemblyQuery": "SELECT item_id, score, mind_feature FROM mind_recall_table WHERE mind_vec_2 = '{queryVec}' AND match_vec('{queryVec}', mind_vec_2) > 0.7 ORDER BY score DESC LIMIT {topN}",
+        "queryVecParamName": "mind_vec_2",
+        "topN": "500",
+        "topNParamName": null,
+        "embeddingDim": "128",
+        "parallelism": "1",
+        "needNormVec": "true",
+        "mergeMode": "global",
+        "timeout": "1000",
+        "sqlTimeout": "800",
+        "kvPairs": {
+          "timeout": "800"
+        },
+        "reqFilters": [
+          {
+            "field": "item_status",
+            "operation": "eq",
+            "value": "content_filter_status"
+          }
+        ],
+        "defaultFilters": [
+          {
+            "field": "content_type",
+            "operation": "eq",
+            "value": "mind"
+          }
+        ],
+        "pk_field": "item_id"
+      },
+      "depends": [
+        {
+          "name": "process_ctx",
+          "to": "userEmbFetch"
+        }
+      ],
+      "emits": [
+        {
+          "to": "recall_vec_2"
+        }
+      ]
+    },
+    {
+      "id": "tianji_recall_vec_3",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.rag.TianjiEmbRecallProcessor",
+      "option": {
+        "dataSource": "tianji_recall_ds",
+        "type": "mind_vec_3",
+        "assemblyQuery": "SELECT item_id, score, mind_feature FROM mind_recall_table WHERE mind_vec_3 = '{queryVec}' AND match_vec('{queryVec}', mind_vec_3) > 0.7 ORDER BY score DESC LIMIT {topN}",
+        "queryVecParamName": "mind_vec_3",
+        "topN": "500",
+        "topNParamName": null,
+        "embeddingDim": "128",
+        "parallelism": "1",
+        "needNormVec": "true",
+        "mergeMode": "global",
+        "timeout": "1000",
+        "sqlTimeout": "800",
+        "kvPairs": {
+          "timeout": "800"
+        },
+        "reqFilters": [
+          {
+            "field": "item_status",
+            "operation": "eq",
+            "value": "content_filter_status"
+          }
+        ],
+        "defaultFilters": [
+          {
+            "field": "content_type",
+            "operation": "eq",
+            "value": "mind"
+          }
+        ],
+        "pk_field": "item_id"
+      },
+      "depends": [
+        {
+          "name": "process_ctx",
+          "to": "userEmbFetch"
+        }
+      ],
+      "emits": [
+        {
+          "to": "recall_vec_3"
+        }
+      ]
+    },
+    {
+      "id": "tianji_recall_vec_4",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.rag.TianjiEmbRecallProcessor",
+      "option": {
+        "dataSource": "tianji_recall_ds",
+        "type": "mind_vec_4",
+        "assemblyQuery": "SELECT item_id, score, mind_feature FROM mind_recall_table WHERE mind_vec_4 = '{queryVec}' AND match_vec('{queryVec}', mind_vec_4) > 0.7 ORDER BY score DESC LIMIT {topN}",
+        "queryVecParamName": "mind_vec_4",
+        "topN": "500",
+        "topNParamName": null,
+        "embeddingDim": "128",
+        "parallelism": "1",
+        "needNormVec": "true",
+        "mergeMode": "global",
+        "timeout": "1000",
+        "sqlTimeout": "800",
+        "kvPairs": {
+          "timeout": "800"
+        },
+        "reqFilters": [
+          {
+            "field": "item_status",
+            "operation": "eq",
+            "value": "content_filter_status"
+          }
+        ],
+        "defaultFilters": [
+          {
+            "field": "content_type",
+            "operation": "eq",
+            "value": "mind"
+          }
+        ],
+        "pk_field": "item_id"
+      },
+      "depends": [
+        {
+          "name": "process_ctx",
+          "to": "userEmbFetch"
+        }
+      ],
+      "emits": [
+        {
+          "to": "recall_vec_4"
+        }
+      ]
+    },
+    {
+      "id": "merge_multi_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ConcatMultiRecallItemsProcessor",
+      "option": {
+        "needKeyList": "recall_vec_1,recall_vec_2,recall_vec_3,recall_vec_4",
+        "needMatchNameList": "mind_vec_1,mind_vec_2,mind_vec_3,mind_vec_4",
+        "mergeMode": "global",
+        "topN": "1000",
+        "deduplication": "true",
+        "sortStrategy": "score_desc",
+        "quotaPerShard": "250"
+      },
+      "depends": [
+        {
+          "name": "recall_vec_1",
+          "to": "tianji_recall_vec_1"
+        },
+        {
+          "name": "recall_vec_2",
+          "to": "tianji_recall_vec_2"
+        },
+        {
+          "name": "recall_vec_3",
+          "to": "tianji_recall_vec_3"
+        },
+        {
+          "name": "recall_vec_4",
+          "to": "tianji_recall_vec_4"
+        }
+      ],
+      "emits": [
+        {
+          "to": "merged_recall"
+        }
+      ]
+    },
+    {
+      "id": "exposureFilter",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.common.CommonFilterProcessor",
+      "option": {
+        "filterType": "exposure",
+        "exposureContextKey": "expoFilter",
+        "filterStrategy": "remove_exposed"
+      },
+      "depends": [
+        {
+          "name": "merged_recall",
+          "to": "merge_multi_recall"
+        },
+        {
+          "name": "process_ctx",
+          "to": "expoFilter"
+        }
+      ],
+      "emits": [
+        {
+          "to": "filtered_recall"
+        }
+      ]
+    },
+    {
+      "id": "adaptor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RecallResultAdapterProcessor",
+      "option": {
+        "copyFields": "item_id,score,mind_feature",
+        "reqKeysExtFields": "recall_type,match_score",
+        "extValueTransforms": {
+          "recall_type": "mind_multi_vec",
+          "match_score": "score"
+        },
+        "outputKeyList": "item_id,score,recall_type,match_score",
+        "topN": "500"
+      },
+      "depends": [
+        {
+          "name": "filtered_recall",
+          "to": "exposureFilter"
+        }
+      ],
+      "emits": [
+        {
+          "to": "result"
+        }
+      ]
+    }
+  ]
+}

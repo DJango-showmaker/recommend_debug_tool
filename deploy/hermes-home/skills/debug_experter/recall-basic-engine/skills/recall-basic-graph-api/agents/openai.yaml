@@ -1,0 +1,4 @@
+interface:
+  display_name: "Recall Basic Graph API"
+  short_description: "调用 recall-basic 图调试 HTTP 接口"
+  default_prompt: "Use $recall-basic-graph-api to call the recall-basic graph debug HTTP APIs."

@@ -1,0 +1,524 @@
+{
+  "name": "biz-live_home_disney_recall_v0",
+  "processors": [
+    {
+      "id": "requestProcessor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RequestAnalysisProcessor",
+      "option": {
+        "recallAbTestParamName": "recallExpParam",
+        "multiFilterParamKeys": {
+          "sku": [
+            "commonFilter"
+          ],
+          "content": [
+            "fixedLiveIdSet",
+            "liveRealCommonFilter",
+            "commonFilter",
+            "refId"
+          ]
+        }
+      },
+      "depends": [
+        {
+          "name": "request",
+          "to": "request"
+        }
+      ],
+      "emits": [
+        {
+          "to": "request_parser"
+        }
+      ],
+      "duccKey": "context_param_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "homepage_expo",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExposureJimDBFetchProcessor",
+      "option": {
+        "keyPattern": "filter_{uuid}_HOMEPAGE_real_expo",
+        "shardNum": "2",
+        "valuePattern": "brItemId|brExpoTimeStamp|brAuthorId,",
+        "type": "200",
+        "dataSourceParamName": "homepageExpoDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster24683]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "request_parser"
+        }
+      ],
+      "emits": [
+        {
+          "to": "exposure_ctx"
+        }
+      ],
+      "duccKey": "homepage_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "disney_live_lf",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KVScanProcessor",
+      "option": {
+        "keyPattern": "pre_FIXED_SLOT_live_control_new_HOME_PAGE_L",
+        "shardNum": 5,
+        "recallSortStrategy": "rank",
+        "transScoreExpr": "(1)*2.0",
+        "matchName": "disneyRecall",
+        "matchCount": "500",
+        "valuePattern": "brItemId:brValueScore,disneyWeight,authorId,disneyPlanId,targetPVList,planPVList,actualControlPVList,planStartTSList,planEndTSList,deliverMode,disneyControlType,disneyWhitelist,disneyBypassExpoFilter,disneyStrategyId;",
+        "type": "200",
+        "timeout": "45",
+        "needDupExtData": true,
+        "ignoreFormatMissingValue": true,
+        "rowConfig": {
+          "isNewControlFlow": "1",
+          "disneyControlScene": "HOME_PAGE_L"
+        },
+        "outputDefaultExtraFields": "true",
+        "dataSourceParamName": "mainpage_disney_data_source_name_lf",
+        "dataSource": "dataSource/jimDb[cluster27956]",
+        "recallExposureConfig": {
+          "filterConditionFieldName": "disneyBypassExpoFilter",
+          "filterConditionFieldValue": "0",
+          "compareOperation": "EQUAL"
+        }
+      },
+      "depends": [
+        {
+          "to": "exposure_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "disney_live_lf"
+        }
+      ],
+      "duccKey": "mainpage_disney_recall_config_lf",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "tranHotLiveToSku_lf",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExpandAttrRecallProcessor",
+      "option": {
+        "keyPattern": "vInverted_live_{contentId}_186_live",
+        "recallSortStrategy": "rank",
+        "matchCount": "100",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brSkuType;",
+        "type": "200",
+        "dataSourceParamName": "recall_hot_livesku_data_source_name",
+        "dataSource": "dataSource/jimDb[cluster23653]",
+        "timeout": "45",
+        "needDupExtData": true
+      },
+      "depends": [
+        {
+          "to": "disney_live_lf"
+        }
+      ],
+      "emits": [
+        {
+          "to": "tranHotLiveToSku_lf"
+        }
+      ],
+      "duccKey": "recall_hot_live_sku_config_disney",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "disney_live_rf",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KVScanProcessor",
+      "option": {
+        "keyPattern": "pro_FIXED_SLOT_live_control_new_HOME_PAGE_R",
+        "shardNum": 5,
+        "recallSortStrategy": "rank",
+        "transScoreExpr": "(1)*2.0",
+        "matchName": "disneyRecall",
+        "matchCount": "500",
+        "valuePattern": "brItemId:brValueScore,disneyWeight,authorId,disneyPlanId,targetPVList,planPVList,actualControlPVList,planStartTSList,planEndTSList,deliverMode,disneyControlType,disneyWhitelist,disneyBypassExpoFilter,disneyStrategyId;",
+        "type": "200",
+        "timeout": "45",
+        "needDupExtData": true,
+        "ignoreFormatMissingValue": true,
+        "rowConfig": {
+          "isNewControlFlow": "1",
+          "disneyControlScene": "HOME_PAGE_R"
+        },
+        "outputDefaultExtraFields": "true",
+        "dataSourceParamName": "mainpage_disney_data_source_name_rf",
+        "dataSource": "dataSource/jimDb[cluster27956]",
+        "recallExposureConfig": {
+          "filterConditionFieldName": "bypassExpoFilter",
+          "filterConditionFieldValue": 1,
+          "compareOperation": "GREATER_EQUAL"
+        }
+      },
+      "depends": [
+        {
+          "to": "exposure_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "disney_live_rf"
+        }
+      ],
+      "duccKey": "mainpage_disney_recall_config_rf",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "tranHotLiveToSku_rf",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExpandAttrRecallProcessor",
+      "option": {
+        "keyPattern": "vInverted_live_{contentId}_186_live",
+        "recallSortStrategy": "rank",
+        "matchCount": "100",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brSkuType;",
+        "type": "200",
+        "dataSourceParamName": "recall_hot_livesku_data_source_name",
+        "dataSource": "dataSource/jimDb[cluster23653]",
+        "timeout": "45",
+        "needDupExtData": true
+      },
+      "depends": [
+        {
+          "to": "disney_live_rf"
+        }
+      ],
+      "emits": [
+        {
+          "to": "tranHotLiveToSku_rf"
+        }
+      ],
+      "duccKey": "recall_hot_live_sku_config_disney",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "disney_live_lw",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KVScanProcessor",
+      "option": {
+        "keyPattern": "pro_SIGNAL_CONTROL_live_control_new_HOME_PAGE_L",
+        "shardNum": 5,
+        "recallSortStrategy": "rank",
+        "transScoreExpr": "(1)*2.0",
+        "matchName": "disneyRecall",
+        "matchCount": "500",
+        "valuePattern": "brItemId:brValueScore,disneyWeight,authorId,disneyPlanId,targetPVList,planPVList,actualControlPVList,planStartTSList,planEndTSList,deliverMode,disneyControlType,disneyWhitelist,disneyBypassExpoFilter,disneyStrategyId;",
+        "type": "200",
+        "timeout": "45",
+        "needDupExtData": true,
+        "ignoreFormatMissingValue": true,
+        "rowConfig": {
+          "isNewControlFlow": "1",
+          "disneyControlScene": "HOME_PAGE_L"
+        },
+        "outputDefaultExtraFields": "true",
+        "dataSourceParamName": "mainpage_disney_data_source_name_lw",
+        "dataSource": "dataSource/jimDb[cluster27956]",
+        "recallExposureConfig": {
+          "filterConditionFieldName": "bypassExpoFilter",
+          "filterConditionFieldValue": 1,
+          "compareOperation": "GREATER_EQUAL"
+        }
+      },
+      "depends": [
+        {
+          "to": "exposure_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "disney_live_lw"
+        }
+      ],
+      "duccKey": "mainpage_disney_recall_config_lw",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "tranHotLiveToSku_lw",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExpandAttrRecallProcessor",
+      "option": {
+        "keyPattern": "vInverted_live_{contentId}_186_live",
+        "recallSortStrategy": "rank",
+        "matchCount": "100",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brSkuType;",
+        "type": "200",
+        "dataSourceParamName": "recall_hot_livesku_data_source_name",
+        "dataSource": "dataSource/jimDb[cluster23653]",
+        "timeout": "45",
+        "needDupExtData": true
+      },
+      "depends": [
+        {
+          "to": "disney_live_lw"
+        }
+      ],
+      "emits": [
+        {
+          "to": "tranHotLiveToSku_lw"
+        }
+      ],
+      "duccKey": "recall_hot_live_sku_config_disney",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "disney_live_rw",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KVScanProcessor",
+      "option": {
+        "keyPattern": "pro_SIGNAL_CONTROL_live_control_new_HOME_PAGE_R",
+        "shardNum": 5,
+        "recallSortStrategy": "rank",
+        "transScoreExpr": "(1)*2.0",
+        "matchName": "disneyRecall",
+        "matchCount": "500",
+        "valuePattern": "brItemId:brValueScore,disneyWeight,authorId,disneyPlanId,targetPVList,planPVList,actualControlPVList,planStartTSList,planEndTSList,deliverMode,disneyControlType,disneyWhitelist,disneyBypassExpoFilter,disneyStrategyId;",
+        "type": "200",
+        "timeout": "45",
+        "needDupExtData": true,
+        "ignoreFormatMissingValue": true,
+        "rowConfig": {
+          "isNewControlFlow": "1",
+          "disneyControlScene": "HOME_PAGE_R"
+        },
+        "outputDefaultExtraFields": "true",
+        "dataSourceParamName": "mainpage_disney_data_source_name_rw",
+        "dataSource": "dataSource/jimDb[cluster27956]",
+        "recallExposureConfig": {
+          "filterConditionFieldName": "bypassExpoFilter",
+          "filterConditionFieldValue": 1,
+          "compareOperation": "GREATER_EQUAL"
+        }
+      },
+      "depends": [
+        {
+          "to": "exposure_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "disney_live_rw"
+        }
+      ],
+      "duccKey": "mainpage_disney_recall_config_rw",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "tranHotLiveToSku_rw",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExpandAttrRecallProcessor",
+      "option": {
+        "keyPattern": "vInverted_live_{contentId}_186_live",
+        "recallSortStrategy": "rank",
+        "matchCount": "100",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brSkuType;",
+        "type": "200",
+        "dataSourceParamName": "recall_hot_livesku_data_source_name",
+        "dataSource": "dataSource/jimDb[cluster23653]",
+        "timeout": "45",
+        "needDupExtData": true
+      },
+      "depends": [
+        {
+          "to": "disney_live_rw"
+        }
+      ],
+      "emits": [
+        {
+          "to": "tranHotLiveToSku_rw"
+        }
+      ],
+      "duccKey": "recall_hot_live_sku_config_disney",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "concat_multi_recalls",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ConcatMultiRecallItemsProcessor",
+      "option": {
+        "distinctSortStrategy": "rank",
+        "mergeDimensionTopN": "1",
+        "mergeDimensionSortStrategy": "rank",
+        "mergeDimension": "contentId",
+        "needKeyList": "false",
+        "mergeTopN": "80",
+        "mergeMode": "mainpage_snake",
+        "distinctDimension": "sku",
+        "needMatchNameList": "true"
+      },
+      "depends": [
+        {
+          "to": "tranHotLiveToSku_lf"
+        },
+        {
+          "to": "tranHotLiveToSku_rf"
+        },
+        {
+          "to": "tranHotLiveToSku_lw"
+        },
+        {
+          "to": "tranHotLiveToSku_rw"
+        }
+      ],
+      "emits": [
+        {
+          "to": "concat_multi_recalls"
+        }
+      ],
+      "duccKey": "mainpage_v1_merge_content_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "prefetch_sku_attr",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.MultiSourceItemAttrProcessor",
+      "option": {
+        "multi_source_item_attr_config": {
+          "itemAttrSourceType": "JIMDB",
+          "jimDBSourceConfig": {
+            "jimKeyPattern": "hp_recall_kkv_sku_{itemId}",
+            "jimValuePattern": "RECALL_CID3|RECALL_BRAND_ID|RECALL_SHOP_ID|RECALL_SPU_ID|RECALL_LAST_CID|item_sku_id|RECALL_MAIN_BRAND_ID|RECALL_CID|RECALL_CID2|RECALL_PRODUCT_ID|RECALL_MAIN_SKU_ID;"
+          },
+          "skuFeatureList": [
+            {
+              "itemType": "SKU",
+              "cacheConfig": {
+                "cacheName": "sku_base_attr_v6",
+                "expireAfterWrite": 600,
+                "maximumSize": 1200000,
+                "initialCapacity": 1200000,
+                "softValues": false
+              }
+            }
+          ]
+        },
+        "batchSize": 40,
+        "dataSource": "dataSource/jimDb[cluster23653]",
+        "timeout": 40
+      },
+      "depends": [
+        {
+          "to": "concat_multi_recalls"
+        }
+      ],
+      "emits": [
+        {
+          "to": "prefetch_sku_attr"
+        }
+      ],
+      "duccKey": "prefetch_sku_jimdb_attr_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "fetch_item_attr_done",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.WithDependencyProcessor",
+      "depends": [
+        {
+          "to": "prefetch_sku_attr"
+        }
+      ],
+      "emits": [
+        {
+          "to": "fetch_item_attr_done_empty"
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.merge.MainPageLiveSkuMergeProcessor",
+      "option": {
+        "distinctSortStrategy": "rank",
+        "mergeDimensionTopN": "1",
+        "mergeDimensionSortStrategy": "rank",
+        "mergeDimension": "contentId",
+        "needKeyList": "false",
+        "mergeTopN": "80",
+        "mergeMode": "mainpage_snake",
+        "distinctDimension": "sku",
+        "needMatchNameList": "true"
+      },
+      "depends": [
+        {
+          "to": "fetch_item_attr_done_empty"
+        },
+        {
+          "to": "tranHotLiveToSku_lf"
+        },
+        {
+          "to": "tranHotLiveToSku_rf"
+        },
+        {
+          "to": "tranHotLiveToSku_lw"
+        },
+        {
+          "to": "tranHotLiveToSku_rw"
+        }
+      ],
+      "emits": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "duccKey": "mainpage_v1_merge_content_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "adaptor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RecallResultAdapterProcessor",
+      "option": {
+        "outputAllExtra": "false",
+        "needKeyList": "false",
+        "logAdaptorRecallTrace": "false",
+        "outputExtraFields": [
+          "authorId",
+          "sku",
+          "liveStatus",
+          "skuType",
+          "lowpriceSwitch",
+          "lowpriceWeight",
+          "sku_id",
+          "skuId",
+          "pornStatus",
+          "SearchStatus",
+          "authorStyleBoost",
+          "authorType",
+          "interestSkus",
+          "waimaiStatus",
+          "waiMaiAuthorType",
+          "skuTypeBoost",
+          "score",
+          "RECALL_MAIN_SKU_ID",
+          "RECALL_SPU_ID",
+          "RECALL_SHOP_ID",
+          "RECALL_BRAND_ID",
+          "RECALL_MAIN_BRAND_ID",
+          "RECALL_PRODUCT_ID",
+          "RECALL_LAST_CID",
+          "RECALL_CID3",
+          "RECALL_CID2",
+          "RECALL_CID1",
+          "live_status",
+          "authorId",
+          "disneyPlanId",
+          "disneyWeight",
+          "disneyStrategyId",
+          "disneyWhitelist",
+          "disneyControlType",
+          "isNewControlFlow",
+          "disneyControlScene",
+          "author_sub_level"
+        ],
+        "needNameList": "false"
+      },
+      "depends": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "emits": [
+        {
+          "to": "basic_recall_result"
+        }
+      ],
+      "duccKey": "mainpage_v1_adaptor_config",
+      "optionKind": "DUCC"
+    }
+  ],
+  "version": "1.0.0"
+}

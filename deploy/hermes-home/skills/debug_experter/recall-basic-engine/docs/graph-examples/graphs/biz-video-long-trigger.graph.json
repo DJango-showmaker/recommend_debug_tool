@@ -1,0 +1,707 @@
+{
+  "name": "biz-video-long-trigger",
+  "processors": [
+    {
+      "id": "requestProcessor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RequestAnalysisProcessor",
+      "option": {
+        "recallAbTestParamName": "recallExpParam",
+        "multiFilterParamKeys": {
+          "sku": [
+            "commonFilter"
+          ],
+          "content": [
+            "fixedLiveIdSet",
+            "liveRealCommonFilter",
+            "commonFilter",
+            "refId"
+          ]
+        }
+      },
+      "depends": [
+        {
+          "name": "request",
+          "to": "request"
+        }
+      ],
+      "emits": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "duccKey": "context_param_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "video_negative_feedback",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.VideoNegativeFeedbackRecallProcessor",
+      "option": {
+        "withinMinute": 43200,
+        "features": "video_user_id,video_sku_list,cid3,classify_632_l4_list",
+        "datasourceId": "video_future",
+        "dataSource": "featureService/USER_FEATURE",
+        "negative_feedback_type": {
+          "1": "video_1001",
+          "2": "video_1016",
+          "3": "video_1014",
+          "4": "video_1012",
+          "5": "video_1013",
+          "6": "video_1003"
+        },
+        "timeout": 40,
+        "roadName": "negativeFeedback",
+        "itemDataSource": "featureService/ITEM_FEATURE",
+        "token": "__REDACTED__",
+        "extraFields": [
+          {
+            "reason": "video_1014",
+            "dimension": "author",
+            "column": "359"
+          },
+          {
+            "reason": "video_1016",
+            "dimension": "content",
+            "column": "0"
+          },
+          {
+            "reason": "video_1012",
+            "dimension": "sku",
+            "column": "402"
+          },
+          {
+            "reason": "video_1013",
+            "dimension": "cid3",
+            "column": "137"
+          },
+          {
+            "reason": "video_1003",
+            "dimension": "content",
+            "column": "0"
+          },
+          {
+            "reason": "video_1001",
+            "dimension": "tag",
+            "column": "413"
+          }
+        ]
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "video_negative_feedback"
+        }
+      ],
+      "duccKey": "video_negative_feedback_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "userBehaviorsFetch",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.UserVideoBehaviorsFetchProcessor",
+      "option": {
+        "behaviorTriggerScore": {},
+        "triggerSortStrategy": "index",
+        "playTimeLimitParamName": "playTimeLimit",
+        "behaviorLimitParamName": "behaviorLimit",
+        "behaviors": "user_view_video_seq,user_share_video_seq,user_comment_video_seq,user_like_video_seq,user_click_video_seq",
+        "behaviorLimit": {
+          "user_view_video_seq": 50,
+          "user_share_video_seq": 50,
+          "user_comment_video_seq": 50,
+          "user_click_video_seq": 50,
+          "user_like_video_seq": 50
+        },
+        "triggerType": "1",
+        "type": "1000",
+        "dataSource": "featureService/USER_FEATURE",
+        "timeout": "30",
+        "behaviorCountParamName": "behaviorCount",
+        "behaviorSeq": [
+          "user_share_video_seq",
+          "user_like_video_seq",
+          "user_comment_video_seq",
+          "user_click_video_seq"
+        ]
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "user_video_behavior_all_trigger"
+        }
+      ],
+      "duccKey": "user_video_behavior_all_trigger_config_new",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "filters_ROMA_down_page_expo",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonExposureJimDBFetchProcessor",
+      "option": {
+        "keyPattern": "filter_{uuid}_ROAM_action_expo",
+        "expo_ctx_key": "filters_ROMA_down_page_expo",
+        "shardNum": "15",
+        "dim": "content",
+        "valuePattern": "brItemId|brExpoTimeStamp,",
+        "type": "2",
+        "dataSourceParamName": "filters_ROMA_down_page_expo",
+        "dataSource": "dataSource/jimDb[cluster24928]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "video_negative_feedback"
+        }
+      ],
+      "emits": [
+        {
+          "to": "filters_ROMA_down_page_expo"
+        }
+      ],
+      "duccKey": "filters_ROMA_down_page_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "videoFeatureFetch",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.VideoFeatureFetchProcessor",
+      "option": {
+        "dataSource": "featureService/UADS_ITEM_CLIENT",
+        "timeout": 40,
+        "uads_item_attr_config": {
+          "useUADSClient": true,
+          "contentItemFeature": {
+            "itemType": "VIDEO",
+            "levelOneId": 14,
+            "cacheConfig": {
+              "cacheName": "video_attr_v2",
+              "expireAfterWrite": 3,
+              "maximumSize": 100000,
+              "initialCapacity": 100000,
+              "softValues": false
+            },
+            "featureList": [
+              {
+                "fieldId": 72633,
+                "featureName": "brand"
+              },
+              {
+                "fieldId": 72632,
+                "featureName": "author"
+              },
+              {
+                "fieldId": 26400,
+                "featureName": "tag"
+              },
+              {
+                "fieldId": 76068,
+                "featureName": "cid1"
+              }
+            ]
+          }
+        }
+      },
+      "depends": [
+        {
+          "to": "user_video_behavior_all_trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "video_trigger_tag"
+        },
+        {
+          "to": "video_trigger_brand"
+        },
+        {
+          "to": "video_trigger_author"
+        },
+        {
+          "to": "video_trigger_cid1"
+        }
+      ],
+      "optionKind": "INLINE"
+    },
+    {
+      "id": "video_es_brand_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.VideoCommonEsRecallProcessor",
+      "option": {
+        "indexNameMapping": {
+          "sku_video_pool": "sku_video_pool",
+          "joy_video_pool": "joy_video_pool",
+          "dual_feed_joy_video": "dual_feed_joy_video",
+          "dual_feed_sku_video": "dual_feed_sku_video"
+        },
+        "filterByAuthor": true,
+        "type": 11,
+        "storedFields": [],
+        "fieldConfig": {},
+        "timeout": 80,
+        "filterByContent": true,
+        "funcScoreConfig": {
+          "funcScoreConfig": [
+            {
+              "field": "score",
+              "config": {
+                "value_type": "value"
+              }
+            }
+          ]
+        },
+        "nestedRangeFilter": {},
+        "matchPriority": 2,
+        "searchFields": [],
+        "sourceIncludes": [
+          "content_id",
+          "author_id",
+          "origin_sku_ids",
+          "origin_pools",
+          "interest_tags_id"
+        ],
+        "isTriggerRequired": true,
+        "cache": false,
+        "pkField": "vid",
+        "indexName": "video-recall-newpool-index",
+        "matchName": "videoEsIp",
+        "defaultFilter": {},
+        "sortConfig": [],
+        "matchCount": 500,
+        "triggerParamName": "movie_ip",
+        "triggerCount": 20,
+        "fieldMapping": {
+          "content_id": "vid",
+          "author_id": "authorId",
+          "origin_sku_ids": "skuId",
+          "origin_pools": "pool_id",
+          "interest_tags_id": "tag"
+        },
+        "filterExtFields": {
+          "tag": "tag"
+        },
+        "esRequestFilterItems": [
+          {
+            "operationType": "EQ",
+            "esFieldName": "status",
+            "requestFieldName": "",
+            "required": false,
+            "defaultValue": "1"
+          }
+        ],
+        "rangeFilter": {},
+        "activityType": "videoEsIp",
+        "dataSource": "dataSource/ES[contentRecES]",
+        "requestFilter": {},
+        "triggerParam": "triggerTagItem"
+      },
+      "depends": [
+        {
+          "to": "filters_ROMA_down_page_expo"
+        },
+        {
+          "to": "video_trigger_brand"
+        }
+      ],
+      "emits": [
+        {
+          "to": "video_es_brand_recall"
+        }
+      ],
+      "duccKey": "video_es_ip_recall_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "video_es_author_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.VideoCommonEsRecallProcessor",
+      "option": {
+        "indexNameMapping": {
+          "sku_video_pool": "sku_video_pool",
+          "joy_video_pool": "joy_video_pool",
+          "dual_feed_joy_video": "dual_feed_joy_video",
+          "dual_feed_sku_video": "dual_feed_sku_video"
+        },
+        "filterByAuthor": true,
+        "type": 11,
+        "storedFields": [],
+        "fieldConfig": {},
+        "timeout": 80,
+        "filterByContent": true,
+        "funcScoreConfig": {
+          "funcScoreConfig": [
+            {
+              "field": "score",
+              "config": {
+                "value_type": "value"
+              }
+            }
+          ]
+        },
+        "nestedRangeFilter": {},
+        "matchPriority": 2,
+        "searchFields": [],
+        "sourceIncludes": [
+          "content_id",
+          "author_id",
+          "origin_sku_ids",
+          "origin_pools",
+          "interest_tags_id"
+        ],
+        "isTriggerRequired": true,
+        "cache": false,
+        "pkField": "vid",
+        "indexName": "video-recall-newpool-index",
+        "matchName": "videoEsAuthor",
+        "defaultFilter": {},
+        "sortConfig": [],
+        "matchCount": 500,
+        "triggerParamName": "author_id",
+        "triggerCount": 20,
+        "fieldMapping": {
+          "content_id": "vid",
+          "author_id": "authorId",
+          "origin_sku_ids": "skuId",
+          "origin_pools": "pool_id",
+          "interest_tags_id": "tag"
+        },
+        "filterExtFields": {
+          "tag": "tag"
+        },
+        "esRequestFilterItems": [
+          {
+            "operationType": "EQ",
+            "esFieldName": "status",
+            "requestFieldName": "",
+            "required": false,
+            "defaultValue": "1"
+          }
+        ],
+        "rangeFilter": {},
+        "activityType": "videoEsAuthor",
+        "dataSource": "dataSource/ES[contentRecES]",
+        "requestFilter": {},
+        "triggerParam": "triggerTagItem"
+      },
+      "depends": [
+        {
+          "to": "filters_ROMA_down_page_expo"
+        },
+        {
+          "to": "video_trigger_author"
+        }
+      ],
+      "emits": [
+        {
+          "to": "video_es_author_recall"
+        }
+      ],
+      "duccKey": "video_es_author_recall_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "video_es_collection_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.VideoCommonEsRecallProcessor",
+      "option": {
+        "dataSource": "dataSource/ES[contentRecES]",
+        "indexName": "video-recall-newpool-index",
+        "activityType": "videoEsCollection",
+        "matchName": "videoEsCollection",
+        "timeout": 50,
+        "matchCount": 350,
+        "matchPriority": 2,
+        "type": 11,
+        "storedFields": [],
+        "triggerParam": "triggerTagItem",
+        "triggerParamName": "collection_id",
+        "triggerCount": 20,
+        "isTriggerRequired": true,
+        "sourceIncludes": [
+          "content_id",
+          "author_id",
+          "origin_sku_ids",
+          "origin_pools",
+          "interest_tags_id"
+        ],
+        "cache": true,
+        "cacheConfig": {
+          "cacheName": "es_collection",
+          "expireAfterWrite": 1,
+          "maximumSize": 100,
+          "initialCapacity": 100,
+          "softValues": false
+        },
+        "fieldMapping": {
+          "content_id": "vid",
+          "author_id": "authorId",
+          "origin_sku_ids": "skuId",
+          "origin_pools": "pool_id",
+          "interest_tags_id": "tag"
+        },
+        "filterByAuthor": true,
+        "filterByContent": true,
+        "filterExtFields": {
+          "tag": "tag"
+        },
+        "pkField": "vid",
+        "fieldConfig": {},
+        "searchFields": [],
+        "defaultFilter": {},
+        "funcScoreConfig": {
+          "funcScoreConfig": [
+            {
+              "field": "score",
+              "config": {
+                "value_type": "value"
+              }
+            }
+          ]
+        },
+        "sortConfig": [],
+        "rangeFilter": {},
+        "requestFilter": {},
+        "nestedRangeFilter": {},
+        "esRequestFilterItems": []
+      },
+      "depends": [
+        {
+          "to": "filters_ROMA_down_page_expo"
+        },
+        {
+          "to": "video_trigger_tag"
+        }
+      ],
+      "emits": [
+        {
+          "to": "video_es_collection_recall"
+        }
+      ],
+      "optionKind": "INLINE"
+    },
+    {
+      "id": "video_es_jhl_first_category_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.VideoCommonEsRecallProcessor",
+      "option": {
+        "dataSource": "dataSource/ES[contentRecES]",
+        "indexName": "video-recall-newpool-index",
+        "activityType": "videoEsJhlFirstCategory",
+        "matchName": "videoEsJhlFirstCategory",
+        "timeout": 50,
+        "matchCount": 350,
+        "matchPriority": 2,
+        "type": 11,
+        "storedFields": [],
+        "triggerParam": "triggerTagItem",
+        "triggerParamName": "jhl_first_category_id",
+        "triggerCount": 20,
+        "isTriggerRequired": true,
+        "sourceIncludes": [
+          "content_id",
+          "author_id",
+          "origin_sku_ids",
+          "origin_pools",
+          "interest_tags_id"
+        ],
+        "cache": true,
+        "cacheConfig": {
+          "cacheName": "es_cid1",
+          "expireAfterWrite": 1,
+          "maximumSize": 100,
+          "initialCapacity": 100,
+          "softValues": false
+        },
+        "fieldMapping": {
+          "content_id": "vid",
+          "author_id": "authorId",
+          "origin_sku_ids": "skuId",
+          "origin_pools": "pool_id",
+          "interest_tags_id": "tag"
+        },
+        "filterByAuthor": true,
+        "filterByContent": true,
+        "filterExtFields": {
+          "tag": "tag"
+        },
+        "pkField": "vid",
+        "fieldConfig": {},
+        "searchFields": [],
+        "defaultFilter": {},
+        "funcScoreConfig": {
+          "funcScoreConfig": [
+            {
+              "field": "score",
+              "config": {
+                "value_type": "value"
+              }
+            }
+          ]
+        },
+        "sortConfig": [],
+        "rangeFilter": {},
+        "requestFilter": {},
+        "nestedRangeFilter": {},
+        "esRequestFilterItems": []
+      },
+      "depends": [
+        {
+          "to": "filters_ROMA_down_page_expo"
+        },
+        {
+          "to": "video_trigger_cid1"
+        }
+      ],
+      "emits": [
+        {
+          "to": "video_es_jhl_first_category_recall"
+        }
+      ],
+      "optionKind": "INLINE"
+    },
+    {
+      "id": "brand_condition",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonConditionProcessor",
+      "option": "req.ext.get('es_brand_recall') != null && req.ext.get('es_brand_recall') == 'true'",
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "brand_condition"
+        }
+      ],
+      "pathSelector": true,
+      "conditionNode": true,
+      "optionKind": "PATH_SELECTOR_EXPRESSION",
+      "conditionExpression": "req.ext.get('es_brand_recall') != null && req.ext.get('es_brand_recall') == 'true'"
+    },
+    {
+      "id": "author_condition",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonConditionProcessor",
+      "option": "req.ext.get('es_author_recall') != null && req.ext.get('es_author_recall') == 'true'",
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "author_condition"
+        }
+      ],
+      "pathSelector": true,
+      "conditionNode": true,
+      "optionKind": "PATH_SELECTOR_EXPRESSION",
+      "conditionExpression": "req.ext.get('es_author_recall') != null && req.ext.get('es_author_recall') == 'true'"
+    },
+    {
+      "id": "collection_condition",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonConditionProcessor",
+      "option": "req.ext.get('es_collection_recall') != null && req.ext.get('es_collection_recall') == 'true'",
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "collection_condition"
+        }
+      ],
+      "pathSelector": true,
+      "conditionNode": true,
+      "optionKind": "PATH_SELECTOR_EXPRESSION",
+      "conditionExpression": "req.ext.get('es_collection_recall') != null && req.ext.get('es_collection_recall') == 'true'"
+    },
+    {
+      "id": "jhl_first_category_condition",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonConditionProcessor",
+      "option": "req.ext.get('es_jhl_first_category_recall') != null && req.ext.get('es_jhl_first_category_recall') == 'true'",
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "jhl_first_category_condition"
+        }
+      ],
+      "pathSelector": true,
+      "conditionNode": true,
+      "optionKind": "PATH_SELECTOR_EXPRESSION",
+      "conditionExpression": "req.ext.get('es_jhl_first_category_recall') != null && req.ext.get('es_jhl_first_category_recall') == 'true'"
+    },
+    {
+      "id": "merge",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.merge.BasicRecallCommonPriorityMergeProcessor",
+      "option": {
+        "priorityMergeConfig": {
+          "1": -1,
+          "2": -1
+        },
+        "needKeyList": "true",
+        "mergeTopN": "-1",
+        "mergeMode": "snake",
+        "needMatchNameList": "true"
+      },
+      "depends": [
+        {
+          "to": "video_es_brand_recall",
+          "on": "brand_condition"
+        },
+        {
+          "to": "video_es_author_recall",
+          "on": "author_condition"
+        },
+        {
+          "to": "video_es_collection_recall",
+          "on": "collection_condition"
+        },
+        {
+          "to": "video_es_jhl_first_category_recall",
+          "on": "jhl_first_category_condition"
+        }
+      ],
+      "emits": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "duccKey": "video_boost_merge_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "adaptor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RecallResultAdapterProcessor",
+      "option": {
+        "outputAllExtra": "true",
+        "needKeyList": "false",
+        "needTriggerInfo": "true",
+        "defaultExtraFields": {
+          "cid3": "0",
+          "tag": "0",
+          "sku": "0",
+          "skuId": "0",
+          "poolType": "0"
+        },
+        "needNameList": "true"
+      },
+      "depends": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "emits": [
+        {
+          "to": "basic_recall_result"
+        }
+      ],
+      "duccKey": "video_boost_v1_adaptor_config",
+      "optionKind": "DUCC"
+    }
+  ],
+  "version": "1.0.0"
+}

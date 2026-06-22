@@ -1,0 +1,151 @@
+FROM ubuntu-24.04:latest
+
+# ============================================================
+# JDOS application image for Hermes Agent
+# - Follow the JDOS base-image pattern
+# - Preinstall Python 3.12 + uv-managed /opt/venv at build time
+# - Reuse checked-in dashboard assets (no Node.js build step required)
+# - Start Hermes through run.sh at runtime
+# ============================================================
+
+ENV LANG=en_US.UTF-8
+ENV TZ=Asia/Shanghai
+ENV PYTHONUNBUFFERED=1
+
+ENV APP_ROOT=/home/export/app_root
+ENV PROJECT_DIR=/home/export/app_root/hermes-agent
+ENV HERMES_HOME=/home/export/hermes-home
+ENV HERMES_WEB_DIST=/home/export/app_root/hermes-agent/hermes_cli/web_dist
+ENV UV_PYTHON_PREFERENCE=only-managed
+ENV UV_INDEX_URL=http://mirrors.jd.com/pypi/web/simple/
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv
+ENV PATH=/usr/local/bin:/opt/venv/bin:$PATH
+
+# ============================================================
+# 1. System dependencies
+# ============================================================
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        openssh-server \
+        cron \
+        curl \
+        wget \
+        openssl \
+        ca-certificates \
+        libssl-dev \
+        libsqlite3-0 \
+        libsqlite3-dev \
+        git \
+        vim \
+        net-tools \
+        cmake \
+        libnuma-dev \
+        build-essential \
+        locales \
+        tzdata \
+    && ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
+    && echo "Asia/Shanghai" > /etc/timezone \
+    && locale-gen en_US.UTF-8 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN gcc --version && g++ --version
+
+# ============================================================
+# 2. JDOS users, directories and service compatibility
+# ============================================================
+RUN id admin || useradd -m admin
+
+ADD --chmod=0755 http://s3-internal.cn-north-1.jdcloud-oss.com/jdos-build-public/tools/tini/tini-amd64-v0.19.0 /home/admin/tini
+
+RUN mkdir -p /home/export/App /home/export/app_root /export/Logs /export/Data /home/export/hermes-home /home/export/logs /opt && \
+    chown -R admin:admin /home/export /export /home/admin /opt
+
+RUN ln -sf /usr/sbin/cron /usr/sbin/crond
+
+RUN echo >> /etc/ssh/sshd_config && \
+    echo "Port 22" >> /etc/ssh/sshd_config && \
+    echo "PermitRootLogin yes" >> /etc/ssh/sshd_config && \
+    ssh-keygen -A && \
+    mkdir -p /run/sshd && chmod 755 /run/sshd
+
+# ============================================================
+# 3. Install uv and managed Python
+# ============================================================
+RUN curl -Lo /usr/local/bin/uv https://aigc-platform.s3-internal.cn-north-1.jdcloud-oss.com/lingchuang/xingyun/uv && \
+    chmod +x /usr/local/bin/uv
+
+RUN uv python install 3.12
+
+RUN mkdir -p /opt/venv && chown -R admin:admin /opt/venv
+
+# ============================================================
+# 4. Preinstall third-party Python dependencies
+# Build context is expected to be the repo root, so the real Hermes
+# project lives under /home/export/app_root/hermes-agent.
+# ============================================================
+WORKDIR /home/export/app_root
+COPY . /home/export/app_root/
+
+RUN if [ -f /home/export/app_root/hermes-agent/pyproject.toml ]; then \
+        cd /home/export/app_root/hermes-agent; \
+    elif [ -f /home/export/app_root/pyproject.toml ]; then \
+        cd /home/export/app_root; \
+    else \
+        echo "Cannot find Hermes pyproject.toml" >&2; \
+        exit 1; \
+    fi && \
+    uv sync --no-install-project --extra web && \
+    uv pip install --no-cache-dir --no-deps -e "." && \
+    rm -rf /root/.cache/uv
+
+# ============================================================
+# 5. Validate checked-in dashboard assets and runtime files
+# Hermes run.sh starts dashboard with --skip-build, so web_dist must
+# exist. If the real frontend bundle is absent from Git, create a minimal
+# placeholder page so the backend service can still start for deployment
+# validation. The actual dashboard UI will be unavailable until a real
+# web_dist is built and committed/copied into the image.
+# ============================================================
+RUN if [ -f /home/export/app_root/hermes-agent/hermes_cli/web_dist/index.html ]; then \
+        true; \
+    elif [ -f /home/export/app_root/hermes_cli/web_dist/index.html ]; then \
+        mkdir -p /home/export/app_root/hermes-agent/hermes_cli && \
+        cp -R /home/export/app_root/hermes_cli/web_dist /home/export/app_root/hermes-agent/hermes_cli/web_dist; \
+    else \
+        mkdir -p /home/export/app_root/hermes-agent/hermes_cli/web_dist && \
+        printf '%s\n' \
+            '<!doctype html>' \
+            '<html lang="en">' \
+            '<head><meta charset="utf-8"><title>Hermes Backend Placeholder</title></head>' \
+            '<body><h1>Hermes backend is running</h1><p>Dashboard frontend bundle is not packaged in this image.</p></body>' \
+            '</html>' \
+            > /home/export/app_root/hermes-agent/hermes_cli/web_dist/index.html; \
+    fi && \
+    if [ -f /home/export/app_root/hermes-agent/run.sh ]; then \
+        true; \
+    elif [ -f /home/export/app_root/run.sh ]; then \
+        true; \
+    else \
+        echo "Cannot find run.sh" >&2; \
+        exit 1; \
+    fi
+
+RUN chmod -R 777 /home/export/app_root /export/Logs /export/Data /home/export/logs /home/export/hermes-home && \
+    chown -R admin:admin /home/export/app_root /export/Logs /export/Data /home/export/logs /home/export/hermes-home
+
+# ============================================================
+# 6. Runtime entrypoint
+# ============================================================
+ENTRYPOINT chmod -R 777 /home/export/app_root && \
+    mkdir -p /export/Logs /export/Data /run/sshd && \
+    (/usr/sbin/sshd || true) && \
+    (/usr/sbin/crond || true) && \
+    if [ -f /home/export/app_root/run.sh ]; then \
+        cd /home/export/app_root && \
+        bash -lc 'set -o pipefail; bash ./run.sh 2>&1 | tee -a /export/Logs/server.log'; \
+    elif [ -f /home/export/app_root/hermes-agent/run.sh ]; then \
+        cd /home/export/app_root/hermes-agent && \
+        bash -lc 'set -o pipefail; bash ./run.sh 2>&1 | tee -a /export/Logs/server.log'; \
+    else \
+        echo "Cannot find startup run.sh" >&2; \
+        exit 1; \
+    fi

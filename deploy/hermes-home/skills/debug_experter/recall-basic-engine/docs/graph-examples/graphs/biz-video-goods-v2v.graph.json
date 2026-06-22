@@ -1,0 +1,482 @@
+{
+  "name": "biz-video-goods-v2v",
+  "processors": [
+    {
+      "id": "requestProcessor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RequestAnalysisProcessor",
+      "option": {
+        "recallAbTestParamName": "recallExpParam",
+        "multiFilterParamKeys": {
+          "sku": [
+            "commonFilter"
+          ],
+          "content": [
+            "fixedLiveIdSet",
+            "liveRealCommonFilter",
+            "commonFilter",
+            "refId"
+          ]
+        }
+      },
+      "depends": [
+        {
+          "name": "request",
+          "to": "request"
+        }
+      ],
+      "emits": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "duccKey": "context_param_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "filters_ROMA_down_page_expo",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonExposureJimDBFetchProcessor",
+      "option": {
+        "keyPattern": "filter_{uuid}_ROAM_action_expo",
+        "expo_ctx_key": "filters_ROMA_down_page_expo",
+        "shardNum": "15",
+        "dim": "content",
+        "valuePattern": "brItemId|brExpoTimeStamp,",
+        "type": "2",
+        "dataSourceParamName": "filters_ROMA_down_page_expo",
+        "dataSource": "dataSource/jimDb[cluster24928]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "filters_ROMA_down_page_expo"
+        }
+      ],
+      "duccKey": "filters_ROMA_down_page_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "filters_video_with_joy_server_expo",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonExposureJimDBFetchProcessor",
+      "option": {
+        "keyPattern": "filter_{uuid}_ROAM_2_expo",
+        "expo_ctx_key": "video_with_joy_server_expo",
+        "shardNum": "15",
+        "materialType": 300,
+        "namespace": "guangChannel",
+        "dim": "content",
+        "valuePattern": "brItemId|brExpoTimeStamp,",
+        "type": "2",
+        "dataSourceParamName": "video_with_joy_server_expo",
+        "dataSource": "dataSource/jimDb[cluster24928]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "filters_video_with_joy_server_expo"
+        }
+      ],
+      "duccKey": "filters_video_with_joy_server_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "video_negative_feedback",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.VideoNegativeFeedbackRecallProcessor",
+      "option": {
+        "withinMinute": 43200,
+        "features": "video_user_id,video_sku_list,cid3,classify_632_l4_list",
+        "datasourceId": "video_future",
+        "dataSource": "featureService/USER_FEATURE",
+        "negative_feedback_type": {
+          "1": "video_1001",
+          "2": "video_1016",
+          "3": "video_1014",
+          "4": "video_1012",
+          "5": "video_1013",
+          "6": "video_1003"
+        },
+        "timeout": 40,
+        "roadName": "negativeFeedback",
+        "itemDataSource": "featureService/ITEM_FEATURE",
+        "token": "__REDACTED__",
+        "extraFields": [
+          {
+            "reason": "video_1014",
+            "dimension": "author",
+            "column": "359"
+          },
+          {
+            "reason": "video_1016",
+            "dimension": "content",
+            "column": "0"
+          },
+          {
+            "reason": "video_1012",
+            "dimension": "sku",
+            "column": "402"
+          },
+          {
+            "reason": "video_1013",
+            "dimension": "cid3",
+            "column": "137"
+          },
+          {
+            "reason": "video_1003",
+            "dimension": "content",
+            "column": "0"
+          },
+          {
+            "reason": "video_1001",
+            "dimension": "tag",
+            "column": "413"
+          }
+        ]
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "video_negative_feedback"
+        }
+      ],
+      "duccKey": "video_negative_feedback_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "userBehaviorsFetch",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.UserVideoBehaviorsFetchProcessor",
+      "option": {
+        "behaviorTriggerScore": {},
+        "triggerSortStrategy": "index",
+        "behaviorLimitParamName": "behaviorLimit",
+        "behaviors": "user_click_video_seq",
+        "type": "1000",
+        "timeout": "30",
+        "behaviorCountParamName": "behaviorCount",
+        "behaviorSeq": [
+          "user_share_video_seq",
+          "user_like_video_seq",
+          "user_comment_video_seq",
+          "user_click_video_seq"
+        ],
+        "playTimeLimitParamName": "playTimeLimit",
+        "behaviorLimit": {
+          "user_click_video_seq": 100
+        },
+        "triggerType": "1",
+        "dataSource": "featureService/USER_FEATURE",
+        "behaviorCount": "50"
+      },
+      "depends": [
+        {
+          "to": "filters_ROMA_down_page_expo"
+        },
+        {
+          "to": "filters_video_with_joy_server_expo"
+        },
+        {
+          "to": "video_negative_feedback"
+        }
+      ],
+      "emits": [
+        {
+          "to": "user_video_behavior_all_trigger"
+        }
+      ],
+      "duccKey": "biz-video-goods-v2v-user-click-fetch-config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "goods_i2i_icf_v2_condition",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonConditionProcessor",
+      "option": "req.ext.get('goods_i2i_icf_v2') == 'true'",
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "goods_i2i_icf_v2_condition"
+        }
+      ],
+      "pathSelector": true,
+      "conditionNode": true,
+      "optionKind": "PATH_SELECTOR_EXPRESSION",
+      "conditionExpression": "req.ext.get('goods_i2i_icf_v2') == 'true'"
+    },
+    {
+      "id": "goods_i2i_icf_v2_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "keyPattern": "wr_cate_graph_i2i_{brTriggerId}",
+        "triggerCountPerKey": "100",
+        "recallSortStrategy": "index",
+        "matchName": "goods_i2i_icf_v2",
+        "filterByAuthor": true,
+        "matchCount": "1000",
+        "valuePattern": "brItemId:rn1,brAuthorId,brCid3,brSkuId,brTag,brPoolId;",
+        "type": "2",
+        "triggerCountPerKeyParamName": "triggerCountPerKey",
+        "IgnoreFormatMissingValue": "true",
+        "timeout": "50",
+        "filterByContent": true,
+        "filterBySku": true,
+        "filterExtFields": {
+          "tag": "brTag",
+          "cid3": "brCid3"
+        },
+        "rowConfig": {
+          "poolType": "0",
+          "deliverMode": 0
+        },
+        "triggerType": "8",
+        "matchCountParamName": "matchCount",
+        "dataSourceParamName": "goods_i2i_icf_v2_dataSource",
+        "dataSource": "dataSource/jimDb[30702]",
+        "extraFields": [
+          "brCid3",
+          "brSkuId",
+          "brTag"
+        ]
+      },
+      "depends": [
+        {
+          "to": "user_video_behavior_all_trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "goods_i2i_icf_v2_recall"
+        }
+      ],
+      "duccKey": "goods_i2i_icf_v2_recall_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "goods_i2i_graphsage_condition",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonConditionProcessor",
+      "option": "req.ext.get('goods_i2i_graphsage') == 'true'",
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "goods_i2i_graphsage_condition"
+        }
+      ],
+      "pathSelector": true,
+      "conditionNode": true,
+      "optionKind": "PATH_SELECTOR_EXPRESSION",
+      "conditionExpression": "req.ext.get('goods_i2i_graphsage') == 'true'"
+    },
+    {
+      "id": "goods_i2i_graphsage_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "keyPattern": "wr_graph_i2i_{brTriggerId}",
+        "triggerCountPerKey": "100",
+        "recallSortStrategy": "index",
+        "matchName": "wr_graph_i2i",
+        "filterByAuthor": true,
+        "matchCount": "1000",
+        "valuePattern": "brItemId:rn1,brAuthorId,brCid3,brSkuId,brTag,brPoolId;",
+        "type": "2",
+        "triggerCountPerKeyParamName": "triggerCountPerKey",
+        "IgnoreFormatMissingValue": "true",
+        "timeout": "50",
+        "filterByContent": true,
+        "filterBySku": true,
+        "filterExtFields": {
+          "tag": "brTag",
+          "cid3": "brCid3"
+        },
+        "rowConfig": {
+          "poolType": "0",
+          "deliverMode": 0
+        },
+        "triggerType": "8",
+        "matchCountParamName": "matchCount",
+        "dataSourceParamName": "goods_i2i_graphsage_dataSource",
+        "dataSource": "dataSource/jimDb[30702]",
+        "extraFields": [
+          "brCid3",
+          "brSkuId",
+          "brTag"
+        ]
+      },
+      "depends": [
+        {
+          "to": "user_video_behavior_all_trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "goods_i2i_graphsage_recall"
+        }
+      ],
+      "duccKey": "goods_i2i_graphsage_recall_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "biz-video-goods-v2v_condition",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonConditionProcessor",
+      "option": "req.ext.get('biz-video-goods-v2v') == 'true'",
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "biz-video-goods-v2v_condition"
+        }
+      ],
+      "pathSelector": true,
+      "conditionNode": true,
+      "optionKind": "PATH_SELECTOR_EXPRESSION",
+      "conditionExpression": "req.ext.get('biz-video-goods-v2v') == 'true'"
+    },
+    {
+      "id": "biz-video-goods-v2v_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "keyPattern": "wr_graphsage_goods_{brTriggerId}",
+        "triggerCountPerKey": "100",
+        "recallSortStrategy": "index",
+        "matchName": "biz-video-goods-v2v",
+        "filterByAuthor": true,
+        "matchCount": "1000",
+        "valuePattern": "brItemId:rn1,brAuthorId,brCid3,brSkuId,brTag,brPoolId;",
+        "type": "2",
+        "triggerCountPerKeyParamName": "triggerCountPerKey",
+        "IgnoreFormatMissingValue": "true",
+        "timeout": "50",
+        "filterByContent": true,
+        "filterBySku": true,
+        "filterExtFields": {
+          "tag": "brTag",
+          "cid3": "brCid3"
+        },
+        "rowConfig": {
+          "poolType": "0",
+          "deliverMode": 0
+        },
+        "triggerType": "8",
+        "matchCountParamName": "matchCount",
+        "dataSourceParamName": "video_tag_trigger_dataSource",
+        "dataSource": "dataSource/jimDb[30702]",
+        "extraFields": [
+          "brCid3",
+          "brSkuId",
+          "brTag"
+        ]
+      },
+      "depends": [
+        {
+          "to": "user_video_behavior_all_trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "biz-video-goods-v2v_recall"
+        }
+      ],
+      "duccKey": "biz-video-goods-v2v-trigger-config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "merge",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.merge.BasicRecallCommonPriorityMergeProcessor",
+      "option": {
+        "sortDirection": "desc",
+        "priorityMergeConfig": {
+          "1": -1,
+          "2": -1
+        },
+        "needKeyList": "true",
+        "mergeTopN": "-1",
+        "mergeMode": "snake",
+        "needMatchNameList": "true"
+      },
+      "depends": [
+        {
+          "to": "biz-video-goods-v2v_recall",
+          "on": "biz-video-goods-v2v_condition"
+        },
+        {
+          "to": "goods_i2i_icf_v2_recall",
+          "on": "goods_i2i_icf_v2_condition"
+        },
+        {
+          "to": "goods_i2i_graphsage_recall",
+          "on": "goods_i2i_graphsage_condition"
+        }
+      ],
+      "emits": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "duccKey": "biz-video-goods-v2v_merge_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "adaptor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RecallResultAdapterProcessor",
+      "option": {
+        "copyIdToExt": "vid",
+        "fieldMapping": {
+          "brCid3": "cid3",
+          "brTag": "tag",
+          "brSkuId": "skuId"
+        },
+        "outputAllExtra": "true",
+        "needKeyList": "false",
+        "copyFields": {
+          "skuId": "sku"
+        },
+        "needTriggerInfo": "true",
+        "defaultExtraFields": {
+          "cid3": "0",
+          "tag": "0",
+          "sku": "0",
+          "skuId": "0",
+          "poolType": "0"
+        },
+        "outputFormatConfig": {
+          "brTag": "COMMA_JOIN",
+          "brCid3": "COMMA_JOIN"
+        },
+        "needNameList": "true"
+      },
+      "depends": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "emits": [
+        {
+          "to": "basic_recall_result"
+        }
+      ],
+      "duccKey": "biz-video-goods-v2v-adaptor-config",
+      "optionKind": "DUCC"
+    }
+  ],
+  "version": "1.0.0"
+}

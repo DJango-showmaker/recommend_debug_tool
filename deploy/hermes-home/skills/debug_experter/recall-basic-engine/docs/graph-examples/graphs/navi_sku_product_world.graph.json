@@ -1,0 +1,348 @@
+{
+  "name": "biz-navi_sku_product_world",
+  "processors": [
+    {
+      "id": "requestProcessor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RequestAnalysisProcessor",
+      "option": {
+        "multiFilterParamKeys": {
+          "sku": [
+            "commonFilter"
+          ],
+          "content": [
+            "fixedLiveIdSet",
+            "liveRealCommonFilter",
+            "commonFilter",
+            "refId"
+          ]
+        }
+      },
+      "depends": [
+        {
+          "name": "request",
+          "to": "request"
+        }
+      ],
+      "emits": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "optionKind": "INLINE"
+    },
+    {
+      "id": "filters_ROAM_down_page_expo",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonExposureJimDBFetchProcessor",
+      "option": {
+        "keyPattern": "filter_{uuid}_ROAM_2_expo",
+        "expo_ctx_key": "filters_ROAM_down_page_expo",
+        "shardNum": "5",
+        "dim": "content",
+        "valuePattern": "brItemId|brExpoTimeStamp,",
+        "type": "2",
+        "dataSourceParamName": "filters_ROAM_down_page_expo",
+        "dataSource": "dataSource/jimDb[cluster24928]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "filters_ROAM_down_page_expo"
+        }
+      ],
+      "duccKey": "filters_ROAM_down_page_expo",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "filters_ROAM_navi_fake_expo",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonExposureJimDBFetchProcessor",
+      "option": {
+        "keyPattern": "filter_{uuid}_LIVE_BOTTOM_BANNER_2_expo_0",
+        "expo_ctx_key": "filters_ROAM_navi_fake_expo",
+        "dim": "content",
+        "valuePattern": "brItemId|brExpoTimeStamp,",
+        "type": "2",
+        "dataSourceParamName": "filters_ROAM_navi_fake_expo",
+        "dataSource": "dataSource/jimDb[cluster24928]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "filters_ROAM_navi_fake_expo"
+        }
+      ],
+      "duccKey": "filters_ROAM_navi_fake_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "chase_key_word_parse",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.BotbarParamParseProcessor",
+      "option": {},
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "chase_key_word_parse"
+        }
+      ],
+      "optionKind": "INLINE"
+    },
+    {
+      "id": "filters_ROAM_realshow_expo",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonExposureJimDBFetchProcessor",
+      "option": {
+        "keyPattern": "filter_{uuid}_nvbar_real_expo",
+        "expo_ctx_key": "filters_ROAM_realshow_expo",
+        "dim": "content",
+        "valuePattern": "brItemId|brExpoTimeStamp,",
+        "type": "2",
+        "dataSourceParamName": "filters_ROAM_realshow_expo",
+        "dataSource": "dataSource/jimDb[cluster24928]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "filters_ROAM_realshow_expo"
+        }
+      ],
+      "duccKey": "filters_ROAM_realshow_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "video_negative_feedback",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.VideoNegativeFeedbackRecallProcessor",
+      "option": {
+        "withinMinute": 43200,
+        "features": "video_user_id,video_sku_list,cid3,classify_632_l4_list",
+        "datasourceId": "video_future",
+        "dataSource": "featureService/USER_FEATURE",
+        "negative_feedback_type": {
+          "1": "video_1001",
+          "2": "video_1016",
+          "3": "video_1014",
+          "4": "video_1012",
+          "5": "video_1013",
+          "6": "video_1003"
+        },
+        "timeout": 40,
+        "roadName": "negativeFeedback",
+        "itemDataSource": "featureService/ITEM_FEATURE",
+        "token": "__REDACTED__",
+        "extraFields": [
+          {
+            "reason": "video_1014",
+            "dimension": "author",
+            "column": "359"
+          },
+          {
+            "reason": "video_1016",
+            "dimension": "content",
+            "column": "0"
+          },
+          {
+            "reason": "video_1012",
+            "dimension": "sku",
+            "column": "402"
+          },
+          {
+            "reason": "video_1013",
+            "dimension": "cid3",
+            "column": "137"
+          },
+          {
+            "reason": "video_1003",
+            "dimension": "content",
+            "column": "0"
+          },
+          {
+            "reason": "video_1001",
+            "dimension": "tag",
+            "column": "413"
+          }
+        ]
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "video_negative_feedback"
+        }
+      ],
+      "duccKey": "video_negative_feedback_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "navi_sku_product_world_seed-trigger",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.TriggerFetchProcessor",
+      "option": {
+        "dataSource": "dataSource/jimDb[cluster29941]",
+        "triggerCount": "100",
+        "triggerSortStrategy": "index",
+        "keyPattern": "navi_sku_product_world_{sku_id}_seeds",
+        "valuePattern": "brItemId,",
+        "triggerType": "1",
+        "type": "1000",
+        "timeout": "20"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        },
+        {
+          "to": "video_negative_feedback"
+        },
+        {
+          "to": "filters_ROAM_down_page_expo"
+        },
+        {
+          "to": "filters_ROAM_realshow_expo"
+        },
+        {
+          "to": "filters_ROAM_navi_fake_expo"
+        },
+        {
+          "to": "chase_key_word_parse"
+        }
+      ],
+      "emits": [
+        {
+          "to": "navi_sku_product_world_seed-trigger"
+        }
+      ],
+      "optionKind": "INLINE"
+    },
+    {
+      "id": "navi_x2v_product_world_to_video",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "dataSource": "dataSource/jimDb[cluster29941]",
+        "keyPattern": "navi_x2v_product_world_to_video_{pool_id}_{brTriggerId}_video",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,cid3,sku,tag,title,imgUrl,iconKey,contentType;",
+        "type": "2",
+        "timeout": "45",
+        "triggerCount": "100",
+        "matchCount": "100",
+        "matchName": "navi_x2v_product_world_to_video",
+        "extraFields": [
+          "cid3",
+          "sku",
+          "tag",
+          "title",
+          "imgUrl",
+          "iconKey",
+          "contentType",
+          "pool_id"
+        ],
+        "filterByAuthor": true,
+        "filterByContent": true,
+        "filterBySku": true,
+        "filterExtFields": {
+          "sku": "sku"
+        }
+      },
+      "depends": [
+        {
+          "to": "navi_sku_product_world_seed-trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "navi_x2v_product_world_to_video_item"
+        }
+      ],
+      "optionKind": "INLINE"
+    },
+    {
+      "id": "merge",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.merge.BasicRecallCommonPriorityMergeProcessor",
+      "option": {
+        "needKeyList": "true",
+        "mergeTopN": "-1",
+        "mergeMode": "snake",
+        "needMatchNameList": "true"
+      },
+      "depends": [
+        {
+          "to": "navi_x2v_product_world_to_video_item"
+        }
+      ],
+      "emits": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "duccKey": "navi_title_v2_sku_merge-config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "adaptor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RecallResultAdapterProcessor",
+      "option": {
+        "copyIdToExt": "vid",
+        "outputAllExtra": "true",
+        "needTriggerInfo": "true",
+        "copyFields": {
+          "sku": "skuId",
+          "brSubItemId": "iconKey"
+        },
+        "reqKeysExtFields": [
+          "cid3",
+          "joy_video_pool_id"
+        ],
+        "extValueTransforms": [
+          {
+            "field": "skuId",
+            "op": "replace",
+            "from": "-",
+            "to": ","
+          },
+          {
+            "field": "sku",
+            "op": "replace",
+            "from": "-",
+            "to": ","
+          },
+          {
+            "field": "tag",
+            "op": "replace",
+            "from": "-",
+            "to": ","
+          }
+        ]
+      },
+      "depends": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "emits": [
+        {
+          "to": "basic_recall_result"
+        }
+      ],
+      "duccKey": "navi_title_v2_sku_adaptor_config",
+      "optionKind": "DUCC"
+    }
+  ],
+  "version": "1.0.0"
+}

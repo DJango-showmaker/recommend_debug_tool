@@ -1,0 +1,224 @@
+{
+  "name": "demo-sku-pool-multi-trigger",
+  "version": "1.0.0",
+  "processors": [
+    {
+      "id": "requestProcessor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RequestAnalysisProcessor",
+      "option": {
+        "multiFilterParamKeys": {
+          "sku": [
+            "commonFilter"
+          ]
+        },
+        "transPoolIdParam": true
+      },
+      "depends": [
+        {
+          "name": "request",
+          "to": "request"
+        }
+      ],
+      "emits": [
+        {
+          "to": "process_ctx"
+        }
+      ]
+    },
+    {
+      "id": "user_click_sku_trigger",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.UserBehaviorsFetchProcessor",
+      "option": {
+        "dataSource": "featureService/USER_FEATURE",
+        "type": "1000",
+        "triggerType": "1",
+        "timeout": "30",
+        "triggerSortStrategy": "index",
+        "behaviors": "click",
+        "behaviorLimit": {
+          "click": 100
+        },
+        "behaviorCount": "20",
+        "behaviorTriggerScore": {
+          "click": 1.0
+        }
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "user_sku_behavior_click_trigger"
+        }
+      ]
+    },
+    {
+      "id": "sku_to_sku_icf_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "dataSource": "dataSource/jimDb[24683]",
+        "keyPattern": "sku_2_sku_icf_{brTriggerId}_{pool_id}",
+        "valuePattern": "brItemId:brValueScore;",
+        "type": "2",
+        "timeout": "50",
+        "matchCount": "200",
+        "matchName": "sku_to_sku_icf",
+        "triggerType": "1",
+        "triggerCountPerKey": "50",
+        "extraFields": [
+          "pool_id"
+        ],
+        "filterBySku": true,
+        "filterExtFields": {
+          "sku": "brItemId"
+        },
+        "rowConfig": {
+          "triggerSource": "icf",
+          "deliverMode": 2
+        }
+      },
+      "depends": [
+        {
+          "to": "user_sku_behavior_click_trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "sku_to_sku_icf_item"
+        }
+      ]
+    },
+    {
+      "id": "sku_to_sku_swing_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "dataSource": "dataSource/jimDb[24683]",
+        "keyPattern": "sku_2_sku_swing_{brTriggerId}_{pool_id}",
+        "valuePattern": "brItemId:brValueScore;",
+        "type": "2",
+        "timeout": "50",
+        "matchCount": "200",
+        "matchName": "sku_to_sku_swing",
+        "triggerType": "1",
+        "triggerCountPerKey": "50",
+        "extraFields": [
+          "pool_id"
+        ],
+        "filterBySku": true,
+        "filterExtFields": {
+          "sku": "brItemId"
+        },
+        "rowConfig": {
+          "triggerSource": "swing",
+          "deliverMode": 2
+        }
+      },
+      "depends": [
+        {
+          "to": "user_sku_behavior_click_trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "sku_to_sku_swing_item"
+        }
+      ]
+    },
+    {
+      "id": "sku_to_sku_hot_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "dataSource": "dataSource/jimDb[24683]",
+        "keyPattern": "sku_2_sku_hot_{brTriggerId}_{pool_id}",
+        "valuePattern": "brItemId:brValueScore;",
+        "type": "2",
+        "timeout": "50",
+        "matchCount": "200",
+        "matchName": "sku_to_sku_hot",
+        "triggerType": "1",
+        "triggerCountPerKey": "50",
+        "extraFields": [
+          "pool_id"
+        ],
+        "filterBySku": true,
+        "filterExtFields": {
+          "sku": "brItemId"
+        },
+        "rowConfig": {
+          "triggerSource": "hot",
+          "deliverMode": 2
+        }
+      },
+      "depends": [
+        {
+          "to": "user_sku_behavior_click_trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "sku_to_sku_hot_item"
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.merge.BasicRecallCommonPriorityMergeProcessor",
+      "option": {
+        "needMatchNameList": "true",
+        "needKeyList": "true",
+        "mergeMode": "snake",
+        "mergeTopN": "300",
+        "sortDirection": "desc",
+        "priorityMergeConfig": {
+          "0": -1,
+          "1": -1,
+          "2": -1
+        }
+      },
+      "depends": [
+        {
+          "to": "sku_to_sku_icf_item"
+        },
+        {
+          "to": "sku_to_sku_swing_item"
+        },
+        {
+          "to": "sku_to_sku_hot_item"
+        }
+      ],
+      "emits": [
+        {
+          "to": "merge_result"
+        }
+      ]
+    },
+    {
+      "id": "adaptor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RecallResultAdapterProcessor",
+      "option": {
+        "needNameList": "true",
+        "needKeyList": "true",
+        "needTriggerInfo": "true",
+        "outputAllExtra": "true",
+        "copyIdToExt": "skuId",
+        "outputExtraFields": [
+          "skuId",
+          "pool_id",
+          "triggerSource"
+        ]
+      },
+      "depends": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "emits": [
+        {
+          "to": "basic_recall_result"
+        }
+      ]
+    }
+  ]
+}

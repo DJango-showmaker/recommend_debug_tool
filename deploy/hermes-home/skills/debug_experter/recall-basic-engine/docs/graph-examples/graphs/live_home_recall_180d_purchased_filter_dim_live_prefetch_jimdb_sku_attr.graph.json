@@ -1,0 +1,637 @@
+{
+  "name": "biz-live_home_recall_180d_purchased_filter_dim_live_prefetch_jimdb_sku_attr",
+  "processors": [
+    {
+      "id": "requestProcessor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RequestAnalysisProcessor",
+      "option": {
+        "recallAbTestParamName": "recallExpParam",
+        "multiFilterParamKeys": {
+          "sku": [
+            "commonFilter"
+          ],
+          "content": [
+            "fixedLiveIdSet",
+            "liveRealCommonFilter",
+            "commonFilter",
+            "refId"
+          ]
+        }
+      },
+      "depends": [
+        {
+          "name": "request",
+          "to": "request"
+        }
+      ],
+      "emits": [
+        {
+          "to": "request_parser"
+        }
+      ],
+      "duccKey": "context_param_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "homepage_expo",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExposureJimDBFetchProcessor",
+      "option": {
+        "keyPattern": "filter_{uuid}_HOMEPAGE_real_expo",
+        "shardNum": "2",
+        "valuePattern": "brItemId|brExpoTimeStamp|brAuthorId,",
+        "type": "200",
+        "dataSourceParamName": "homepageExpoDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster24683]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "request_parser"
+        }
+      ],
+      "emits": [
+        {
+          "to": "exposure_ctx"
+        }
+      ],
+      "duccKey": "homepage_expo_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "sku_repurchase_filter",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.CommonExposureJimDBFetchProcessor",
+      "option": {
+        "keyPattern": "ub_{md5Pin}_purchase_skulist",
+        "expo_ctx_key": "homepage_sku_repurchase_filter",
+        "dim": "sku",
+        "valuePattern": "brItemId:brValueScore;",
+        "type": "1000",
+        "dataSourceParamName": "skuRepurchaseFilterDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster29791]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "exposure_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "duccKey": "sku_repurchase_filter_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "author_style_boost_live_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KVScanProcessor",
+      "option": {
+        "keyPattern": "recall_hl_boost_{pool_id}_live_online",
+        "matchName": "author2liveboost",
+        "matchCount": "10",
+        "valuePattern": "brItemId:brValueScore,;",
+        "matchCountParamName": "author_style_boost_live_match_count",
+        "type": "200",
+        "dataSourceParamName": "authorStyleBoostLiveDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster25296]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "author_style_boost_live_recall"
+        }
+      ],
+      "duccKey": "author_style_boost_live_recall_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "author2liveboost",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExpandAttrRecallProcessor",
+      "option": {
+        "keyPattern": "vInverted_firstskuv2_{contentId}_live",
+        "recallSortStrategy": "index",
+        "triggerCountPerKey": "1",
+        "transScoreExpr": "(1.0)*5000.0",
+        "matchName": "author2liveboost",
+        "matchCount": "10",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brValueType;",
+        "type": "200",
+        "timeout": "45",
+        "rowConfig": {
+          "authorStyleBoost": "1"
+        },
+        "matchCountParamName": "author2liveboost_match_count",
+        "dataSourceParamName": "onlineAuthorStyleBoostLiveSkuDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster23653]"
+      },
+      "depends": [
+        {
+          "to": "author_style_boost_live_recall"
+        }
+      ],
+      "emits": [
+        {
+          "to": "author2liveboost"
+        }
+      ],
+      "duccKey": "author2liveboost_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "author_type_bi_trigger",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.TriggerFetchProcessor",
+      "option": {
+        "keyPattern": "ub_{md5Pin}_author_type_bi",
+        "triggerSortStrategy": "index",
+        "valuePattern": "brTriggerId:brTriggerScore,;",
+        "triggerType": "5",
+        "type": "0",
+        "dataSourceParamName": "authorTypeBiTriggerDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster25296]",
+        "triggerCount": "5",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "author_type_bi_trigger"
+        }
+      ],
+      "duccKey": "author_type_bi_trigger_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "author_type_bi_live_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "keyPattern": "strvInverted_authorId_{brTriggerId}_{pool_id}_live",
+        "recallSortStrategy": "rank",
+        "matchName": "biauthor2live",
+        "matchCount": "10",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brValueType;",
+        "type": "200",
+        "dataSourceParamName": "authorTypeBiLiveDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster25296]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "author_type_bi_trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "author_type_bi_live_recall"
+        }
+      ],
+      "duccKey": "author_type_bi_live_recall_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "biauthor2live",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExpandAttrRecallProcessor",
+      "option": {
+        "keyPattern": "vInverted_firstskuv2_{contentId}_live",
+        "recallSortStrategy": "index",
+        "transScoreExpr": "(1.0)*4000.0",
+        "matchName": "biauthor2live",
+        "rowConfig": {
+          "authorType": "1"
+        },
+        "matchCount": "10",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brValueType;",
+        "type": "200",
+        "dataSourceParamName": "authorTypeBiLiveRecallSkuDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster23653]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "author_type_bi_live_recall"
+        }
+      ],
+      "emits": [
+        {
+          "to": "biauthor2live"
+        }
+      ],
+      "duccKey": "biauthor2live_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "ub_author_seed_v2_trigger",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.TriggerFetchProcessor",
+      "option": {
+        "keyPattern": "ub_{md5Pin}_content_interaction_v2",
+        "triggerSortStrategy": "index",
+        "valuePattern": "brTriggerId:brTriggerScore,;",
+        "triggerType": "5",
+        "triggerCountParamName": "ubAuthorSeedCount",
+        "type": "0",
+        "dataSourceParamName": "ubAuthorSeedDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster23452]",
+        "triggerCount": "50",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "ub_author_seed_v2_trigger"
+        }
+      ],
+      "duccKey": "ub_author_seed_v2_trigger_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "author_live_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "keyPattern": "strvInverted_authorId_{brTriggerId}_{pool_id}_live",
+        "recallSortStrategy": "rank",
+        "matchName": "author2live",
+        "matchCount": "50",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brSkuType;",
+        "type": "200",
+        "dataSourceParamName": "author2LiveDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster25296]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "ub_author_seed_v2_trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "author_live_recall"
+        }
+      ],
+      "duccKey": "author_live_recall_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "author2live",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExpandAttrRecallProcessor",
+      "option": {
+        "keyPattern": "vInverted_live_{contentId}_{pool_id}_live",
+        "recallSortStrategy": "rank",
+        "transScoreExpr": "(1.0)*100.0",
+        "matchName": "author2live",
+        "rowConfig": {
+          "liveStatus": "1"
+        },
+        "matchCount": "50",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brSkuType;",
+        "type": "200",
+        "dataSourceParamName": "authorLiveRecallSkuDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster25296]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "author_live_recall"
+        }
+      ],
+      "emits": [
+        {
+          "to": "author2live"
+        }
+      ],
+      "duccKey": "author2live_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "hotlist",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KVScanProcessor",
+      "option": {
+        "keyPattern": "recall_hotlist_{pool_id}_live_online",
+        "recallSortStrategy": "rank",
+        "matchName": "tranRecallHotLiveToSku",
+        "rowConfig": {
+          "deliverMode": "10"
+        },
+        "matchCount": "100",
+        "valuePattern": "brItemId:brValueScore;",
+        "type": "200",
+        "dataSourceParamName": "hotlist_data_source_name",
+        "dataSource": "dataSource/jimDb[cluster25296]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "hotlist_recall"
+        }
+      ],
+      "duccKey": "hotlist_recall_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "tranRecallHotLiveToSku",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExpandAttrRecallProcessor",
+      "option": {
+        "keyPattern": "vInverted_firstskuv2_{contentId}_live",
+        "recallSortStrategy": "rank",
+        "matchName": "tranRecallHotLiveToSku",
+        "rowConfig": {
+          "deliverMode": "10"
+        },
+        "matchCount": "100",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brSkuType;",
+        "matchCountParamName": "tranRecallHotLiveToSku_match_count",
+        "type": "200",
+        "batchSize": "20",
+        "dataSourceParamName": "recall_hot_livesku_data_source_name",
+        "dataSource": "dataSource/jimDb[cluster23653]",
+        "timeout": "30"
+      },
+      "depends": [
+        {
+          "to": "hotlist_recall"
+        }
+      ],
+      "emits": [
+        {
+          "to": "tranRecallHotLiveToSku"
+        }
+      ],
+      "duccKey": "tranRecallHotLiveToSku_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "hot_live",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KVScanProcessor",
+      "option": {
+        "keyPattern": "hotlist_live_{pool_id}",
+        "shardNum": "5",
+        "recallSortStrategy": "rank",
+        "matchName": "hot_live",
+        "matchCount": "100",
+        "valuePattern": "brItemId:brValueScore,",
+        "type": "200",
+        "dataSourceParamName": "hot_live_data_source_name",
+        "dataSource": "dataSource/jimDb[cluster25296]",
+        "timeout": "45"
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "hot_live"
+        }
+      ],
+      "duccKey": "hot_live_recall_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "tranHotLiveToSku",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ContentExpandAttrRecallProcessor",
+      "option": {
+        "keyPattern": "vInverted_firstskuv2_{contentId}_live",
+        "recallSortStrategy": "rank",
+        "matchName": "tranHotLiveToSku",
+        "rowConfig": {
+          "liveStatus": "1"
+        },
+        "matchCount": "250",
+        "valuePattern": "brItemId:brValueScore,brAuthorId,brValueType;",
+        "type": "200",
+        "batchSize": 30,
+        "dataSourceParamName": "hotSkuLiveRecallSkuDataSourceName",
+        "dataSource": "dataSource/jimDb[cluster23653]",
+        "timeout": "45",
+        "needDupExtData": true
+      },
+      "depends": [
+        {
+          "to": "hot_live"
+        }
+      ],
+      "emits": [
+        {
+          "to": "tranHotLiveToSku"
+        }
+      ],
+      "duccKey": "tranHotLiveToSku_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "concat_multi_recalls",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.ConcatMultiRecallItemsProcessor",
+      "option": {
+        "distinctSortStrategy": "rank",
+        "mergeDimensionTopN": "1",
+        "mergeDimensionSortStrategy": "rank",
+        "mergeDimension": "contentId",
+        "needKeyList": "false",
+        "mergeTopN": "80",
+        "mergeMode": "mainpage_snake",
+        "distinctDimension": "sku",
+        "needMatchNameList": "true"
+      },
+      "depends": [
+        {
+          "to": "author2liveboost"
+        },
+        {
+          "to": "biauthor2live"
+        },
+        {
+          "to": "author2live"
+        },
+        {
+          "to": "tranRecallHotLiveToSku"
+        },
+        {
+          "to": "tranHotLiveToSku"
+        }
+      ],
+      "emits": [
+        {
+          "to": "concat_multi_recalls"
+        }
+      ],
+      "duccKey": "mainpage_v1_merge_content_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "prefetch_sku_attr",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.MultiSourceItemAttrProcessor",
+      "option": {
+        "multi_source_item_attr_config": {
+          "itemAttrSourceType": "JIMDB",
+          "jimDBSourceConfig": {
+            "jimKeyPattern": "hp_recall_kkv_sku_{itemId}",
+            "jimValuePattern": "RECALL_CID3|RECALL_BRAND_ID|RECALL_SHOP_ID|RECALL_SPU_ID|RECALL_LAST_CID|item_sku_id|RECALL_MAIN_BRAND_ID|RECALL_CID|RECALL_CID2|RECALL_PRODUCT_ID|RECALL_MAIN_SKU_ID;"
+          },
+          "skuFeatureList": [
+            {
+              "itemType": "SKU",
+              "cacheConfig": {
+                "cacheName": "sku_base_attr_v6",
+                "expireAfterWrite": 600,
+                "maximumSize": 1200000,
+                "initialCapacity": 1200000,
+                "softValues": false
+              }
+            }
+          ]
+        },
+        "batchSize": 40,
+        "dataSource": "dataSource/jimDb[cluster23653]",
+        "timeout": 40
+      },
+      "depends": [
+        {
+          "to": "concat_multi_recalls"
+        }
+      ],
+      "emits": [
+        {
+          "to": "prefetch_sku_attr"
+        }
+      ],
+      "duccKey": "prefetch_sku_jimdb_attr_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "fetch_item_attr_done",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.WithDependencyProcessor",
+      "depends": [
+        {
+          "to": "prefetch_sku_attr"
+        }
+      ],
+      "emits": [
+        {
+          "to": "fetch_item_attr_done_empty"
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.merge.MainPageLiveSkuMergeProcessor",
+      "option": {
+        "distinctSortStrategy": "rank",
+        "mergeDimensionTopN": "1",
+        "mergeDimensionSortStrategy": "rank",
+        "mergeDimension": "contentId",
+        "needKeyList": "false",
+        "mergeTopN": "80",
+        "mergeMode": "mainpage_snake",
+        "distinctDimension": "sku",
+        "needMatchNameList": "true"
+      },
+      "depends": [
+        {
+          "to": "fetch_item_attr_done_empty"
+        },
+        {
+          "to": "author2liveboost"
+        },
+        {
+          "to": "biauthor2live"
+        },
+        {
+          "to": "author2live"
+        },
+        {
+          "to": "tranRecallHotLiveToSku"
+        },
+        {
+          "to": "tranHotLiveToSku"
+        }
+      ],
+      "emits": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "duccKey": "mainpage_v1_merge_content_config",
+      "optionKind": "DUCC"
+    },
+    {
+      "id": "adaptor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RecallResultAdapterProcessor",
+      "option": {
+        "outputAllExtra": "false",
+        "needKeyList": "false",
+        "logAdaptorRecallTrace": "false",
+        "outputExtraFields": [
+          "authorId",
+          "sku",
+          "liveStatus",
+          "skuType",
+          "lowpriceSwitch",
+          "lowpriceWeight",
+          "sku_id",
+          "skuId",
+          "pornStatus",
+          "SearchStatus",
+          "authorStyleBoost",
+          "authorType",
+          "interestSkus",
+          "waimaiStatus",
+          "waiMaiAuthorType",
+          "skuTypeBoost",
+          "score",
+          "RECALL_MAIN_SKU_ID",
+          "RECALL_SPU_ID",
+          "RECALL_SHOP_ID",
+          "RECALL_BRAND_ID",
+          "RECALL_MAIN_BRAND_ID",
+          "RECALL_PRODUCT_ID",
+          "RECALL_LAST_CID",
+          "RECALL_CID3",
+          "RECALL_CID2",
+          "RECALL_CID1",
+          "live_status",
+          "authorId",
+          "disneyPlanId",
+          "disneyWeight",
+          "disneyStrategyId",
+          "disneyWhitelist",
+          "disneyControlType",
+          "isNewControlFlow",
+          "disneyControlScene",
+          "author_sub_level"
+        ],
+        "needNameList": "false"
+      },
+      "depends": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "emits": [
+        {
+          "to": "basic_recall_result"
+        }
+      ],
+      "duccKey": "mainpage_v1_adaptor_config",
+      "optionKind": "DUCC"
+    }
+  ],
+  "version": "1.0.0"
+}

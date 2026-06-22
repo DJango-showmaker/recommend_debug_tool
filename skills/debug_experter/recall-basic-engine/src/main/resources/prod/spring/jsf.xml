@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:jsf="http://jsf.jd.com/schema/jsf" xmlns="http://www.springframework.org/schema/beans"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+    http://jsf.jd.com/schema/jsf http://jsf.jd.com/schema/jsf/jsf.xsd">
+
+    <!-- 注册中心 address="192.168.150.119:40660,192.168.150.121:40660" -->
+    <jsf:registry id="jsfRegistry" index="${jsf.registry.index:i.jsf.jd.local}"/>
+
+    <!-- 服务端 端口默认22000-->
+    <jsf:server id="jsf" protocol="jsf"/>
+
+    <!-- 发布服务 alias可以改成自己的 -->
+    <jsf:provider id="frameworkSolution" interface="com.jd.gie.api.framework.IFrameworkService" alias="${jsf.provider.alias}"
+                  ref="frameworkSolutionImpl" delay="-1"/>
+
+    <!-- 统一数据服务 -->
+    <jsf:consumer id="userDataService" interface="com.jd.datacenter.api.UserDataService"
+                  alias="${user_data_service_alias}" protocol="jsf" serialization="protobuf" timeout="20000"/>
+
+    <!-- 统一数据服务 -->
+    <jsf:consumer id="itemDataService" interface="com.jd.datacenter.api.ItemDataService"
+                  alias="${item_data_service_alias}" protocol="jsf" serialization="protobuf" timeout="20000"/>
+
+
+</beans>

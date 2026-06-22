@@ -1,0 +1,156 @@
+{
+  "name": "demo-final-sku-pool-live-sku",
+  "version": "1.0.0",
+  "processors": [
+    {
+      "id": "requestProcessor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RequestAnalysisProcessor",
+      "option": {
+        "transPoolIdParam": true
+      },
+      "depends": [
+        {
+          "name": "request",
+          "to": "request"
+        }
+      ],
+      "emits": [
+        {
+          "to": "process_ctx"
+        }
+      ]
+    },
+    {
+      "id": "user_sku_sequence_trigger",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.SequenceTriggerFetchProcessor",
+      "option": {
+        "dataSource": "featureService/USER_FEATURE",
+        "type": "200",
+        "timeout": "45",
+        "cache": "false",
+        "multiTriggerCount": {
+          "sku": 10
+        },
+        "triggerSortStrategy": "index",
+        "seqTypes": "sku",
+        "seqTriggerWeights": {
+          "sku": {
+            "100": [
+              "ContentRecUserFeatureInfo.user_search_sku_list_180day"
+            ]
+          }
+        }
+      },
+      "depends": [
+        {
+          "to": "process_ctx"
+        }
+      ],
+      "emits": [
+        {
+          "to": "user_behavior_sku_sequence_trigger"
+        }
+      ]
+    },
+    {
+      "id": "sku_to_sku_i2i_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "dataSource": "dataSource/jimDb[24683]",
+        "keyPattern": "sku_2_sku_icf_{brTriggerId}_{pool_id}",
+        "valuePattern": "brItemId:brValueScore;",
+        "type": "2",
+        "timeout": "50",
+        "matchCount": "200",
+        "matchName": "sku_to_sku_i2i",
+        "triggerType": "1",
+        "triggerCountPerKey": "50",
+        "rowConfig": {
+          "triggerSource": "sku_i2i",
+          "deliverMode": 2
+        }
+      },
+      "depends": [
+        {
+          "to": "user_behavior_sku_sequence_trigger"
+        }
+      ],
+      "emits": [
+        {
+          "to": "sku_to_sku_i2i_item"
+        }
+      ]
+    },
+    {
+      "id": "sku_to_live_recall",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.KKVScanProcessor",
+      "option": {
+        "dataSource": "dataSource/jimDb[24683]",
+        "versionInfoKey": "LIVE_SKU_REAL_INVERTED_VERSION_INFO",
+        "keyPattern": "{__version_target_index_name__}_{brTriggerId}_{pool_id}",
+        "valuePattern": "brItemId:brValueScore;",
+        "type": "2",
+        "timeout": "50",
+        "matchCount": "300",
+        "matchName": "sku_to_live",
+        "triggerType": "1",
+        "triggerCountPerKey": "100",
+        "rowConfig": {
+          "triggerSource": "live_i2i",
+          "deliverMode": 2
+        }
+      },
+      "depends": [
+        {
+          "to": "sku_to_sku_i2i_item"
+        }
+      ],
+      "emits": [
+        {
+          "to": "sku_to_live_item"
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.merge.BasicRecallCommonPriorityMergeProcessor",
+      "option": {
+        "needMatchNameList": "true",
+        "needKeyList": "true",
+        "mergeMode": "snake",
+        "mergeTopN": "300"
+      },
+      "depends": [
+        {
+          "to": "sku_to_live_item"
+        }
+      ],
+      "emits": [
+        {
+          "to": "merge_result"
+        }
+      ]
+    },
+    {
+      "id": "adaptor",
+      "opClassName": "com.jd.gie.content.recall.basic.operator.processor.RecallResultAdapterProcessor",
+      "option": {
+        "needNameList": "true",
+        "needKeyList": "true",
+        "needTriggerInfo": "true",
+        "outputAllExtra": "true",
+        "copyIdToExt": "liveId"
+      },
+      "depends": [
+        {
+          "to": "merge_result"
+        }
+      ],
+      "emits": [
+        {
+          "to": "basic_recall_result"
+        }
+      ]
+    }
+  ]
+}

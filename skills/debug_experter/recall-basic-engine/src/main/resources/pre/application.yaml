@@ -1,0 +1,142 @@
+application:
+  name: jdos_${project.build.finalName}
+
+spring:
+  application:
+    name: jdos_${project.build.finalName}
+  profiles:
+    active: pre
+
+  datasource:
+    url: jdbc:mysql://gatelf84a.jed.jddb.com:3358/quality_score?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: quality_score_rw
+    password: {{db:I7DFU3vlSt8ZmNaBDbcp+g3kNAyCXl2g}}
+    driver-class-name: com.mysql.jdbc.Driver
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      minimum-idle: 10
+      maximum-pool-size: 20
+      connection-timeout: 30000
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 1024
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+        useLocalSessionState: true
+        rewriteBatchedStatements: true
+        cacheResultSetMetadata: true
+        cacheServerConfiguration: true
+        elideSetAutoCommits: true
+        maintainTimeStats: false
+      pool-name: ${project.build.finalName}_jdbc
+      max-lifetime: 1800000
+      connection-test-query: select 1
+      validation-timeout: 5000
+      keepalive-time: 600000
+      leak-detection-threshold: 2000
+      register-mbeans: false
+      login-timeout: 5
+      idle-timeout: 300000
+      initialization-fail-timeout: -1
+
+server:
+  port: 8080
+
+
+jsf:
+  provider:
+    alias: ${project.build.finalName}-pre
+
+jimdb:
+  datasource: /export/App/resources/conf/datasource/
+
+policy:
+  stopwords: /export/App/resources/policy/stopwords.txt
+  seasonInfo: /export/App/resources/policy/season_info.conf
+
+ab:
+  env: prod
+  module: N
+  expDictPath: /exp-dict/IEA
+  whiteListDictPath: /whitelists-exp-dict/all
+  exp:
+    dict:
+      delay: 300
+
+datacenter:
+  clientId: recall-engine-forcontent
+  posId: 1329385
+  corePoolSize: 64
+  maxThreadNumPoolSize: 96
+  maxThreadQueueSize: 500
+  batchSize: 100
+  num:
+    of:
+      perrequest: 2000
+
+
+executor:
+  operatorPackagePaths: com.jd.gie,com.jd.ninen
+  dag_file-director: /export/App/resources/dagfiles/graph
+  operator-director: /export/App/resources/dagfiles/operator
+  executorType: dataSetExecutor
+
+
+stargaze:
+  ai-engine:
+    domain: GIE
+    code: LIVE
+    centerUrl: http://ie.guanxing-server.jd.com
+
+laf:
+  config:
+    logger:
+      enabled: true
+      type: log4j2
+      key: logger.level
+    manager:
+      application: jdos_gpirp-content
+      parameters[0]:
+        name: autoListener
+        value: true
+      resources[0]:
+        name: biz-default
+        uri: ucc://jdos_gpirp-content:958047cf36114fd4bf337b5b62bd373e@ducc.jd.local/v1/namespace/gpirp_content/config/video-online/profiles/video-online-lf?longPolling=360000&necessary=true&initializeTimeout=60000
+      resources[1]:
+        name: sku_stock_address_indo
+        uri: ucc://jdos_data-unification:a1321f8eea9a474b96213e3f50750395@ducc.jd.local/v1/namespace/data_unification/config/sku_stock_address_indo/profiles/sku_prod?longPolling=360000&necessary=true&configType=dict&initializeTimeout=60000
+        dictDataReceiver: skuStockAddressIndoDataReceiver
+
+
+jim:
+  serviceEndpoint: http://cfs.jim.jd.local
+  jimUrl:
+    contentRecommend: jim://2766890231731889723/23653
+    recallJimClient: jim://2771405421317000549/23452
+    strategyJimClient: jim://2742924533208126221/24499
+    exposureJimClient: jim://2732540519262342033/24928
+    offlineJimClient: jim://2671568983387879991/27742
+    shangXiangJimClient: jim://2684518310836338435/27131
+
+
+user_data_service_alias: userDataServiceProvider-ea-content-lf-prod
+item_data_service_alias: itemDataServiceProvider-ea-content-lf-prod
+
+
+log:
+  jdq:
+    producer:
+      userOrClientId: Pc2adfe48
+      applicationDomainName: sjcx_content.jd.local
+      password: plbfXIQewczqVenP
+      topic: algo_log_schema
+      defaultImpl: logJdqProducer
+
+ump:
+  preKey: ${project.build.finalName}-pre
+
+graph:
+  version: 1.0.0
+
+graphEngine:
+  localGraphPath: /export/App/resources/dagfiles/graph

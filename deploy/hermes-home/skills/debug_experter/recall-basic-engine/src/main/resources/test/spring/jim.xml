@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns="http://www.springframework.org/schema/beans"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <!-- 本地测试jimdb集群cfs配置 -->
+    <bean id="configClient" class="com.jd.jim.cli.config.client.ConfigLongPollingClientFactoryBean">
+        <!-- cfs域名 -->
+        <property name="serviceEndpoint" value="${jim.serviceEndpoint}"></property>
+        <!-- http连接的建连超时时间和请求超时时间(单位是毫秒),不配置或配置时间小于5分钟的话走默认5分钟->用来拉取集群的元数据信息和客户端的配置信息 -->
+        <property name="serviceTimeout" value="10000"></property>
+    </bean>
+
+    <!-- 本地测试jimdb集群 -->
+    <bean id="contentRecommendJimClient" class="com.jd.jim.cli.ReloadableJimClientFactoryBean">
+        <property name="configClient" ref="configClient"/>
+        <property name="jimUrl" value="${jim.jimUrl.contentRecommend}" />
+        <!-- configId的作用是配置不同访问策略和超时等参数 -->
+        <property name="configId" value="1" />
+        <!-- netty IO线程池数量，一般情况下设置为2效果最佳，针对吞吐要求高的情况，可以根据不同的客户端CPU配置和集群规模建议测试后进行调整 -->
+        <property name="ioThreadPoolSize" value="2"/>
+        <!-- 流量控制,该队列由未发送的命令请求个数和已发送给服务端但还未得到响应的命令个数相加而来，当队列达到设置的阈值后，此时会提示超出队列长度抛出异 常，可以根据业务的流量进行调整，特别针对异步和pipeline调用,默认值10000 -->
+        <property name="requestQueueSize" value="50000"/>
+    </bean>
+    <bean id="writeContentRecommendJimClient" class="com.jd.jim.cli.ReloadableJimClientFactoryBean">
+        <property name="configClient" ref="configClient"/>
+        <property name="jimUrl" value="${jim.jimUrl.contentRecommend}" />
+        <!-- configId的作用是配置不同访问策略和超时等参数 -->
+        <property name="configId" value="0" />
+        <!-- netty IO线程池数量，一般情况下设置为2效果最佳，针对吞吐要求高的情况，可以根据不同的客户端CPU配置和集群规模建议测试后进行调整 -->
+        <property name="ioThreadPoolSize" value="2"/>
+        <!-- 流量控制,该队列由未发送的命令请求个数和已发送给服务端但还未得到响应的命令个数相加而来，当队列达到设置的阈值后，此时会提示超出队列长度抛出异 常，可以根据业务的流量进行调整，特别针对异步和pipeline调用,默认值10000 -->
+        <property name="requestQueueSize" value="50000"/>
+    </bean>
+    <bean id="recallJimClient" class="com.jd.jim.cli.ReloadableJimClientFactoryBean">
+        <property name="configClient" ref="configClient"/>
+        <property name="jimUrl" value="${jim.jimUrl.recallJimClient}" />
+        <!-- configId的作用是配置不同访问策略和超时等参数 -->
+        <property name="configId" value="2" />
+        <!-- netty IO线程池数量，一般情况下设置为2效果最佳，针对吞吐要求高的情况，可以根据不同的客户端CPU配置和集群规模建议测试后进行调整 -->
+        <property name="ioThreadPoolSize" value="2"/>
+        <!-- 流量控制,该队列由未发送的命令请求个数和已发送给服务端但还未得到响应的命令个数相加而来，当队列达到设置的阈值后，此时会提示超出队列长度抛出异 常，可以根据业务的流量进行调整，特别针对异步和pipeline调用,默认值10000 -->
+        <property name="requestQueueSize" value="50000"/>
+    </bean>
+    <bean id="strategyJimClient" class="com.jd.jim.cli.ReloadableJimClientFactoryBean">
+        <property name="configClient" ref="configClient"/>
+        <property name="jimUrl" value="${jim.jimUrl.strategyJimClient}" />
+        <!-- configId的作用是配置不同访问策略和超时等参数 -->
+        <property name="configId" value="0" />
+        <!-- netty IO线程池数量，一般情况下设置为2效果最佳，针对吞吐要求高的情况，可以根据不同的客户端CPU配置和集群规模建议测试后进行调整 -->
+        <property name="ioThreadPoolSize" value="2"/>
+        <!-- 流量控制,该队列由未发送的命令请求个数和已发送给服务端但还未得到响应的命令个数相加而来，当队列达到设置的阈值后，此时会提示超出队列长度抛出异 常，可以根据业务的流量进行调整，特别针对异步和pipeline调用,默认值10000 -->
+        <property name="requestQueueSize" value="50000"/>
+    </bean>
+    <bean id="exposureJimClient" class="com.jd.jim.cli.ReloadableJimClientFactoryBean">
+        <property name="configClient" ref="configClient"/>
+        <property name="jimUrl" value="${jim.jimUrl.exposureJimClient}" />
+        <!-- configId的作用是配置不同访问策略和超时等参数 -->
+        <property name="configId" value="0" />
+        <!-- netty IO线程池数量，一般情况下设置为2效果最佳，针对吞吐要求高的情况，可以根据不同的客户端CPU配置和集群规模建议测试后进行调整 -->
+        <property name="ioThreadPoolSize" value="2"/>
+        <!-- 流量控制,该队列由未发送的命令请求个数和已发送给服务端但还未得到响应的命令个数相加而来，当队列达到设置的阈值后，此时会提示超出队列长度抛出异 常，可以根据业务的流量进行调整，特别针对异步和pipeline调用,默认值10000 -->
+        <property name="requestQueueSize" value="50000"/>
+    </bean>
+    <bean id="offlineJimClient" class="com.jd.jim.cli.ReloadableJimClientFactoryBean">
+        <property name="configClient" ref="configClient"/>
+        <property name="jimUrl" value="${jim.jimUrl.offlineJimClient}" />
+        <!-- configId的作用是配置不同访问策略和超时等参数 -->
+        <property name="configId" value="2" />
+        <!-- netty IO线程池数量，一般情况下设置为2效果最佳，针对吞吐要求高的情况，可以根据不同的客户端CPU配置和集群规模建议测试后进行调整 -->
+        <property name="ioThreadPoolSize" value="2"/>
+        <!-- 流量控制,该队列由未发送的命令请求个数和已发送给服务端但还未得到响应的命令个数相加而来，当队列达到设置的阈值后，此时会提示超出队列长度抛出异 常，可以根据业务的流量进行调整，特别针对异步和pipeline调用,默认值10000 -->
+        <property name="requestQueueSize" value="50000"/>
+    </bean>
+    <bean id="shangXiangJimClient" class="com.jd.jim.cli.ReloadableJimClientFactoryBean">
+        <property name="configClient" ref="configClient"/>
+        <property name="jimUrl" value="${jim.jimUrl.shangXiangJimClient}" />
+        <!-- configId的作用是配置不同访问策略和超时等参数 -->
+        <property name="configId" value="2" />
+        <!-- netty IO线程池数量，一般情况下设置为2效果最佳，针对吞吐要求高的情况，可以根据不同的客户端CPU配置和集群规模建议测试后进行调整 -->
+        <property name="ioThreadPoolSize" value="2"/>
+        <!-- 流量控制,该队列由未发送的命令请求个数和已发送给服务端但还未得到响应的命令个数相加而来，当队列达到设置的阈值后，此时会提示超出队列长度抛出异 常，可以根据业务的流量进行调整，特别针对异步和pipeline调用,默认值10000 -->
+        <property name="requestQueueSize" value="50000"/>
+    </bean>
+
+</beans>
